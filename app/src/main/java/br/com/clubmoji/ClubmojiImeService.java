@@ -23,11 +23,6 @@ public class ClubmojiImeService extends InputMethodService {
     private boolean shifted = false;
     private boolean symbols = false;
 
-    @Override public void onStartInput(EditorInfo attribute, boolean restarting) {
-        super.onStartInput(attribute, restarting);
-        EditorInfoCompat.setContentMimeTypes(attribute, new String[]{"image/png"});
-    }
-
     @Override public View onCreateInputView() {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
