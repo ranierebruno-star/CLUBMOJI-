@@ -15,6 +15,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
+    private ImageView receivedImage;
     private SharedPreferences prefs;
     private int selectedAccent = Color.rgb(0,170,220);
 
@@ -79,7 +80,15 @@ public class MainActivity extends Activity {
         test.setTextColor(Color.WHITE); test.setHintTextColor(Color.GRAY);
         page.addView(test, new LinearLayout.LayoutParams(-1,54));
 
+        receivedImage = new ImageView(this);
+        receivedImage.setAdjustViewBounds(true);
+        page.addView(receivedImage, new LinearLayout.LayoutParams(-1,120));
+
         setContentView(page);
+    }
+
+    public void showReceivedImage(android.graphics.drawable.Drawable image) {
+        if (receivedImage != null) receivedImage.setImageDrawable(image);
     }
 
     private void addTheme(LinearLayout page, String label, int accent, int background) {
