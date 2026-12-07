@@ -21,11 +21,30 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(24, 32, 24, 24);
+        layout.setGravity(Gravity.CENTER_HORIZONTAL);
+        layout.setPadding(24, 24, 24, 24);
+        layout.setBackgroundColor(Color.rgb(8, 8, 10));
+
+        ImageView brand = new ImageView(this);
+        brand.setImageResource(R.drawable.clubmoji_icon);
+        brand.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        layout.addView(brand, new LinearLayout.LayoutParams(144, 144));
+
         TextView title = new TextView(this);
-        title.setText("CLUBMOJI\nTeste o teclado e a insercao de imagem demonstrativa.");
-        title.setTextSize(19);
+        title.setText("CLUBMOJI");
+        title.setTextColor(Color.WHITE);
+        title.setGravity(Gravity.CENTER);
+        title.setTextSize(24);
+        title.setPadding(0, 8, 0, 4);
         layout.addView(title);
+
+        TextView subtitle = new TextView(this);
+        subtitle.setText("Teclado de escudos de futebol");
+        subtitle.setTextColor(Color.LTGRAY);
+        subtitle.setGravity(Gravity.CENTER);
+        subtitle.setTextSize(14);
+        subtitle.setPadding(0, 0, 0, 16);
+        layout.addView(subtitle);
 
         Button settings = new Button(this);
         settings.setText("1. Ativar teclado CLUBMOJI");
@@ -39,6 +58,7 @@ public class MainActivity extends Activity {
 
         TextView instruction = new TextView(this);
         instruction.setText("3. Toque no campo abaixo, escolha CLUBMOJI e use o botao Escudo de teste. A imagem recebida aparecera aqui.");
+        instruction.setTextColor(Color.WHITE);
         instruction.setPadding(0, 18, 0, 8);
         layout.addView(instruction);
 
@@ -53,7 +73,7 @@ public class MainActivity extends Activity {
         receivedImage = new ImageView(this);
         receivedImage.setBackgroundColor(Color.rgb(235,235,235));
         receivedImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        layout.addView(receivedImage, new LinearLayout.LayoutParams(-1, 260));
+        layout.addView(receivedImage, new LinearLayout.LayoutParams(-1, 220));
 
         setContentView(layout);
     }
