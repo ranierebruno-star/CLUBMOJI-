@@ -63,7 +63,7 @@ public class ClubmojiImeService extends InputMethodService {
         row.setOrientation(LinearLayout.HORIZONTAL);
         addAction(row, "?123", 1f, () -> commit("123"));
         addAction(row, ",", 0.6f, () -> commit(","));
-        addAction(row, "🌐", 0.7f, () -> showInputMethodPicker());
+        addAction(row, "🌐", 0.7f, () -> ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
         addAction(row, "Espaço", 3f, () -> commit(" "));
         addAction(row, ".", 0.6f, () -> commit("."));
         addAction(row, "↵", 1f, () -> commit("\n"));
