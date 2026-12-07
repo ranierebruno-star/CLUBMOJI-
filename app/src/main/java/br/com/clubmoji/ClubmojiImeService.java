@@ -55,7 +55,7 @@ public class ClubmojiImeService extends InputMethodService {
         LinearLayout tools = new LinearLayout(this);
         tools.setOrientation(LinearLayout.HORIZONTAL);
         addAction(tools, "⚽ Escudo de teste", 2.2f, this::sendDemoImage);
-        addAction(tools, "Ocultar", 0.9f, this::requestHideSelf);
+        addAction(tools, "Ocultar", 0.9f, () -> requestHideSelf(0));
         root.addView(tools, new LinearLayout.LayoutParams(-1, 48));
     }
 
