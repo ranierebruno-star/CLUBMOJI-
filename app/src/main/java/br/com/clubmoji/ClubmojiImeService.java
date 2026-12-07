@@ -1,10 +1,15 @@
 package br.com.clubmoji;
 
-import android.inputmethodservice.InputMethodService;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.inputmethodservice.InputMethodService;
 import android.view.Gravity;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
@@ -13,146 +18,155 @@ import android.widget.TextView;
 
 public class ClubmojiImeService extends InputMethodService {
     private LinearLayout root;
-    private boolean symbols = false;
-    private boolean football = false;
-    private boolean upper = true;
+    private boolean symbols = false, football = false, clipboard = false, upper = true;
     private String category = "Clubes BR";
+    private int accent = Color.rgb(0, 170, 220);
 
     @Override public View onCreateInputView() {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(5, 5, 5, 5);
-        root.setBackgroundColor(Color.rgb(10, 10, 12));
+        root.setPadding(4, 4, 4, 4);
         render();
         return root;
     }
 
-    @Override public void onStartInputView(android.view.inputmethod.EditorInfo info, boolean restarting) {
+    @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
-        football = false;
+        football = false; clipboard = false;
+        loadTheme();
         render();
+    }
+
+    private void loadTheme() {
+        SharedPreferences p = getSharedPreferences("clubmoji", MODE_PRIVATE);
+        accent = p.getInt("accent", Color.rgb(0,170,220));
+        root.setBackgroundColor(p.getInt("background", Color.rgb(10,10,12)));
     }
 
     private void render() {
         if (root == null) return;
+        loadTheme();
         root.removeAllViews();
         LinearLayout toolbar = new LinearLayout(this);
-        toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setOrientation(LinearLayout.HORIZONTAL);
-        addButton(toolbar, "☺", 1, 44, () -> { football = !football; render(); });
-        addButton(toolbar, "CLUBMOJI", 2, 44, () -> { football = !football; render(); });
-        addButton(toolbar, "⌨", 1, 44, () -> { football = false; symbols = false; render(); });
-        addButton(toolbar, "🌐", 1, 44, () -> ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
-        root.addView(toolbar, new LinearLayout.LayoutParams(-1, 46));
+        toolbar.setGravity(Gravity.CENTER);
+        addButton(toolbar, "☺ Futebol", 1.3f, 44, () -> { football = !football; clipboard = false; render(); });
+        addButton(toolbar, "📋", .7f, 44, () -> { clipboard = !clipboard; football = false; render(); });
+        addButton(toolbar, "⌨", .7f, 44, () -> { football = false; clipboard = false; symbols = false; render(); });
+        addButton(toolbar, "🌐", .7f, 44, () -> ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
+        root.addView(toolbar, new LinearLayout.LayoutParams(-1, 48));
 
-        if (football) {
-            renderFootball();
-            return;
-        }
+        if (football) { renderFootball(); return; }
+        if (clipboard) { renderClipboard(); return; }
+
         addKeyRow("1234567890", 48);
         if (!symbols) {
-            addKeyRow(upper ? "QWERTYUIOP" : "qwertyuiop", 64);
-            addKeyRow(upper ? "ASDFGHJKL" : "asdfghjkl", 64);
-            LinearLayout third = new LinearLayout(this);
-            third.setGravity(Gravity.CENTER);
-            addButton(third, "⇧", 1, 58, () -> { upper = !upper; render(); });
-            String row = upper ? "ZXCVBNM" : "zxcvbnm";
-            for (int i=0;i<row.length();i++) {
-                final String k = row.substring(i,i+1);
-                addButton(third, k, 1, 58, () -> commit(k));
+            addKeyRow(upper ? "QWERTYUIOP" : "qwertyuiop", 58);
+            addKeyRow(upper ? "ASDFGHJKL" : "asdfghjkl", 58);
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER);
+            addButton(row, "⇧", 1.15f, 56, () -> { upper = !upper; render(); });
+            String letters = upper ? "ZXCVBNM" : "zxcvbnm";
+            for (int i=0;i<letters.length();i++) {
+                String key = letters.substring(i,i+1);
+                addButton(row, key, 1, 56, () -> commit(key));
             }
-            addButton(third, "⌫", 1.25f, 58, this::deleteOne);
-            root.addView(third, new LinearLayout.LayoutParams(-1, 64));
+            addButton(row, "⌫", 1.25f, 56, this::deleteOne);
+            root.addView(row, new LinearLayout.LayoutParams(-1, 62));
         } else {
             addKeyRow("@#$%&-+()", 58);
             addKeyRow("*/:;!?_'", 58);
-            LinearLayout third = new LinearLayout(this);
-            addButton(third, "ABC", 1, 58, () -> { symbols = false; render(); });
-            addButton(third, "⌫", 1, 58, this::deleteOne);
-            root.addView(third, new LinearLayout.LayoutParams(-1, 64));
+            LinearLayout row = new LinearLayout(this);
+            addButton(row, "ABC", 1, 56, () -> { symbols = false; render(); });
+            addButton(row, "⌫", 1, 56, this::deleteOne);
+            root.addView(row, new LinearLayout.LayoutParams(-1, 62));
         }
         LinearLayout bottom = new LinearLayout(this);
-        addButton(bottom, symbols ? "ABC" : "?123", 1.2f, 54, () -> { symbols = !symbols; render(); });
-        addButton(bottom, ",", .7f, 54, () -> commit(","));
-        addButton(bottom, "Espaço", 4, 54, () -> commit(" "));
-        addButton(bottom, ".", .7f, 54, () -> commit("."));
-        addButton(bottom, "↵", 1.1f, 54, this::enter);
+        addButton(bottom, symbols ? "ABC" : "?123", 1.2f, 52, () -> { symbols = !symbols; render(); });
+        addButton(bottom, ",", .7f, 52, () -> commit(","));
+        addButton(bottom, "Espaço", 4, 52, () -> commit(" "));
+        addButton(bottom, ".", .7f, 52, () -> commit("."));
+        addButton(bottom, "↵", 1.1f, 52, this::enter);
         root.addView(bottom, new LinearLayout.LayoutParams(-1, 58));
+    }
+
+    private void renderClipboard() {
+        TextView title = new TextView(this);
+        title.setText("ÁREA DE TRANSFERÊNCIA");
+        title.setTextColor(Color.WHITE); title.setGravity(Gravity.CENTER);
+        title.setTypeface(null, Typeface.BOLD);
+        root.addView(title, new LinearLayout.LayoutParams(-1, 42));
+        ClipboardManager cm = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null && cm.hasPrimaryClip()) {
+            ClipData clip = cm.getPrimaryClip();
+            if (clip != null && clip.getItemCount() > 0) {
+                CharSequence value = clip.getItemAt(0).coerceToText(this);
+                Button paste = new Button(this);
+                paste.setText(value == null ? "Colar último texto" : value);
+                paste.setAllCaps(false);
+                paste.setMaxLines(3);
+                paste.setOnClickListener(v -> { if(value != null) commit(value.toString()); });
+                root.addView(paste, new LinearLayout.LayoutParams(-1, 80));
+            }
+        } else {
+            TextView empty = new TextView(this);
+            empty.setText("Nenhum texto copiado. Copie um texto em qualquer aplicativo e volte aqui.");
+            empty.setTextColor(Color.LTGRAY); empty.setGravity(Gravity.CENTER);
+            root.addView(empty, new LinearLayout.LayoutParams(-1, 90));
+        }
+        LinearLayout actions = new LinearLayout(this);
+        addButton(actions, "Voltar ao teclado", 1, 52, () -> { clipboard = false; render(); });
+        root.addView(actions);
     }
 
     private void renderFootball() {
         TextView heading = new TextView(this);
-        heading.setText("FUTEBOL  •  ESCUDOS E SELEÇÕES");
-        heading.setTextColor(Color.WHITE);
-        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        heading.setText("CLUBMOJI  •  FUTEBOL");
+        heading.setTextColor(Color.WHITE); heading.setTypeface(null, Typeface.BOLD);
         heading.setGravity(Gravity.CENTER);
-        root.addView(heading, new LinearLayout.LayoutParams(-1, 34));
-
+        root.addView(heading, new LinearLayout.LayoutParams(-1, 38));
         LinearLayout tabs = new LinearLayout(this);
-        tabs.setOrientation(LinearLayout.HORIZONTAL);
-        String[] categories = {"Clubes BR", "Mundo", "Seleções", "Competições"};
-        for (String c : categories) addButton(tabs, c, 1, 42, () -> { category = c; render(); });
-        root.addView(tabs, new LinearLayout.LayoutParams(-1, 48));
-
-        TextView info = new TextView(this);
-        info.setText("Categoria: " + category + "\nO catálogo oficial de escudos será exibido aqui. Não usamos escudos inventados.");
-        info.setTextColor(Color.LTGRAY);
-        info.setGravity(Gravity.CENTER);
-        info.setTextSize(15);
-        root.addView(info, new LinearLayout.LayoutParams(-1, 100));
+        String[] categories = {"Clubes BR","Mundo","Seleções","Copas"};
+        for (String c : categories) addButton(tabs, c, 1, 44, () -> { category = c; render(); });
+        root.addView(tabs, new LinearLayout.LayoutParams(-1, 50));
+        TextView note = new TextView(this);
+        note.setText("Categoria: " + category + "\nO catálogo de escudos oficiais ainda está em preparação.");
+        note.setTextColor(Color.LTGRAY); note.setGravity(Gravity.CENTER);
+        root.addView(note, new LinearLayout.LayoutParams(-1, 100));
         LinearLayout back = new LinearLayout(this);
         addButton(back, "ABC  Voltar ao teclado", 1, 52, () -> { football = false; render(); });
-        root.addView(back, new LinearLayout.LayoutParams(-1, 56));
+        root.addView(back);
     }
 
     private void addKeyRow(String keys, int height) {
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER);
+        LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER);
         for (int i=0;i<keys.length();i++) {
-            final String k = keys.substring(i,i+1);
-            addButton(row, k, 1, height-4, () -> commit(k));
+            String key = keys.substring(i,i+1);
+            addButton(row, key, 1, height-3, () -> commit(key));
         }
         root.addView(row, new LinearLayout.LayoutParams(-1, height));
     }
 
     private void addButton(LinearLayout row, String label, float weight, int height, Runnable action) {
         Button b = new Button(this);
-        b.setText(label);
-        b.setAllCaps(false);
-        b.setTextSize(label.length() > 5 ? 11 : 17);
+        b.setText(label); b.setAllCaps(false);
+        b.setTextSize(label.length()>5 ? 11 : 17);
         b.setTextColor(Color.WHITE);
-        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(43, 43, 47)));
-        b.setMinWidth(0);
-        b.setMinimumWidth(0);
-        b.setMinHeight(0);
-        b.setMinimumHeight(0);
-        b.setPadding(1, 0, 1, 0);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, height, weight);
-        lp.setMargins(2, 3, 2, 3);
-        row.addView(b, lp);
+        int bg = (label.equals("☺ Futebol") || label.equals("📋") || label.equals("⌨")) ? accent : Color.rgb(43,43,47);
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(bg));
+        b.setMinWidth(0); b.setMinimumWidth(0); b.setMinHeight(0); b.setMinimumHeight(0);
+        b.setPadding(1,0,1,0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,height,weight);
+        lp.setMargins(2,3,2,3); row.addView(b,lp);
         b.setOnClickListener(v -> action.run());
     }
 
-    private void commit(String value) {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic != null) ic.commitText(value, 1);
-    }
-    private void deleteOne() {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic != null) ic.deleteSurroundingText(1, 0);
-    }
+    private void commit(String s) { InputConnection ic=getCurrentInputConnection(); if(ic!=null) ic.commitText(s,1); }
+    private void deleteOne() { InputConnection ic=getCurrentInputConnection(); if(ic!=null) ic.deleteSurroundingText(1,0); }
     private void enter() {
-        InputConnection ic = getCurrentInputConnection();
-        if (ic != null) {
-            int action = getCurrentInputEditorInfo() == null ? 0 : getCurrentInputEditorInfo().imeOptions & 0xff;
-            if (action == android.view.inputmethod.EditorInfo.IME_ACTION_GO ||
-                action == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH ||
-                action == android.view.inputmethod.EditorInfo.IME_ACTION_SEND ||
-                action == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
-                ic.performEditorAction(action);
-            } else {
-                ic.commitText("\n", 1);
-            }
-        }
+        InputConnection ic=getCurrentInputConnection(); if(ic==null)return;
+        EditorInfo info=getCurrentInputEditorInfo();
+        int action=info==null?EditorInfo.IME_ACTION_NONE:info.imeOptions & EditorInfo.IME_MASK_ACTION;
+        if(action==EditorInfo.IME_ACTION_GO || action==EditorInfo.IME_ACTION_SEARCH || action==EditorInfo.IME_ACTION_SEND || action==EditorInfo.IME_ACTION_DONE) ic.performEditorAction(action);
+        else ic.commitText("\n",1);
     }
 }
