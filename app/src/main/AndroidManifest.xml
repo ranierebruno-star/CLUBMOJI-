@@ -7,5 +7,10 @@
             <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
             <meta-data android:name="android.view.im" android:resource="@xml/method"/>
         </service>
+        <provider
+            android:name=".DemoImageProvider"
+            android:authorities="br.com.clubmoji.images"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>
