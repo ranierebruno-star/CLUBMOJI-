@@ -2,8 +2,8 @@ package br.com.clubmoji;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
@@ -15,70 +15,83 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
-    private ImageView receivedImage;
+    private SharedPreferences prefs;
+    private int selectedAccent = Color.rgb(0,170,220);
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setGravity(Gravity.CENTER_HORIZONTAL);
-        layout.setPadding(24, 24, 24, 24);
-        layout.setBackgroundColor(Color.rgb(8, 8, 10));
+        prefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
+        selectedAccent = prefs.getInt("accent", Color.rgb(0,170,220));
+        buildScreen();
+    }
 
-        ImageView brand = new ImageView(this);
-        brand.setImageResource(R.drawable.clubmoji_icon);
-        brand.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        layout.addView(brand, new LinearLayout.LayoutParams(144, 144));
+    private void buildScreen() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setGravity(Gravity.CENTER_HORIZONTAL);
+        page.setPadding(22, 20, 22, 24);
+        page.setBackgroundColor(Color.rgb(8,8,10));
+
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.clubmoji_icon);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        page.addView(logo, new LinearLayout.LayoutParams(132,132));
 
         TextView title = new TextView(this);
         title.setText("CLUBMOJI");
-        title.setTextColor(Color.WHITE);
-        title.setGravity(Gravity.CENTER);
-        title.setTextSize(24);
-        title.setPadding(0, 8, 0, 4);
-        layout.addView(title);
+        title.setTextColor(Color.WHITE); title.setTextSize(25);
+        title.setGravity(Gravity.CENTER); title.setPadding(0,6,0,2);
+        page.addView(title);
 
-        TextView subtitle = new TextView(this);
-        subtitle.setText("Teclado de escudos de futebol");
-        subtitle.setTextColor(Color.LTGRAY);
-        subtitle.setGravity(Gravity.CENTER);
-        subtitle.setTextSize(14);
-        subtitle.setPadding(0, 0, 0, 16);
-        layout.addView(subtitle);
+        TextView sub = new TextView(this);
+        sub.setText("Seu teclado. Sua torcida. Seu futebol.");
+        sub.setTextColor(Color.LTGRAY); sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0,0,0,14); page.addView(sub);
 
-        Button settings = new Button(this);
-        settings.setText("1. Ativar teclado CLUBMOJI");
-        settings.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
-        layout.addView(settings);
+        Button activate = new Button(this);
+        activate.setText("1. Ativar teclado CLUBMOJI");
+        activate.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
+        page.addView(activate, new LinearLayout.LayoutParams(-1,52));
 
-        Button picker = new Button(this);
-        picker.setText("2. Selecionar teclado CLUBMOJI");
-        picker.setOnClickListener(v -> ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
-        layout.addView(picker);
+        Button choose = new Button(this);
+        choose.setText("2. Selecionar CLUBMOJI como teclado");
+        choose.setOnClickListener(v -> ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
+        page.addView(choose, new LinearLayout.LayoutParams(-1,52));
 
-        TextView instruction = new TextView(this);
-        instruction.setText("3. Toque no campo abaixo, escolha CLUBMOJI e use o botao Escudo de teste. A imagem recebida aparecera aqui.");
-        instruction.setTextColor(Color.WHITE);
-        instruction.setPadding(0, 18, 0, 8);
-        layout.addView(instruction);
+        TextView themeTitle = new TextView(this);
+        themeTitle.setText("PERSONALIZE AS CORES DO TECLADO");
+        themeTitle.setTextColor(Color.WHITE); themeTitle.setTextSize(14);
+        themeTitle.setPadding(0,18,0,8); page.addView(themeTitle);
 
-        EditText input = new InlineImageEditText(this);
-        input.setHint("Digite aqui para testar o teclado...");
-        input.setTextSize(17);
-        input.setMinLines(2);
-        input.setGravity(Gravity.TOP);
-        input.setPadding(12, 12, 12, 12);
-        layout.addView(input, new LinearLayout.LayoutParams(-1, 120));
+        addTheme(page, "Azul CLUBMOJI", Color.rgb(0,170,220), Color.rgb(10,10,12));
+        addTheme(page, "São Paulo • vermelho", Color.rgb(210,25,45), Color.rgb(12,12,14));
+        addTheme(page, "Flamengo • vermelho", Color.rgb(205,20,35), Color.rgb(20,10,10));
+        addTheme(page, "Palmeiras • verde", Color.rgb(0,145,75), Color.rgb(7,18,12));
+        addTheme(page, "Preto e prata", Color.rgb(180,190,200), Color.rgb(8,8,10));
 
-        receivedImage = new ImageView(this);
-        receivedImage.setBackgroundColor(Color.rgb(235,235,235));
-        receivedImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        layout.addView(receivedImage, new LinearLayout.LayoutParams(-1, 220));
+        TextView tools = new TextView(this);
+        tools.setText("O teclado já inclui digitação básica e um painel de transferência para colar o último texto copiado. O catálogo de escudos, figurinhas e recursos inteligentes será desenvolvido nas próximas etapas.");
+        tools.setTextColor(Color.LTGRAY); tools.setTextSize(13);
+        tools.setPadding(0,16,0,8); page.addView(tools);
 
-        setContentView(layout);
+        EditText test = new EditText(this);
+        test.setHint("Campo para testar a digitação...");
+        test.setTextColor(Color.WHITE); test.setHintTextColor(Color.GRAY);
+        page.addView(test, new LinearLayout.LayoutParams(-1,54));
+
+        setContentView(page);
     }
 
-    public void showReceivedImage(Drawable image) {
-        if (receivedImage != null) receivedImage.setImageDrawable(image);
+    private void addTheme(LinearLayout page, String label, int accent, int background) {
+        Button b = new Button(this);
+        b.setText(label); b.setAllCaps(false);
+        b.setTextColor(Color.WHITE);
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(accent));
+        b.setOnClickListener(v -> {
+            prefs.edit().putInt("accent", accent).putInt("background", background).apply();
+            selectedAccent = accent;
+            android.widget.Toast.makeText(this, "Tema aplicado. Abra novamente o teclado CLUBMOJI.", android.widget.Toast.LENGTH_SHORT).show();
+        });
+        page.addView(b, new LinearLayout.LayoutParams(-1,46));
     }
 }
