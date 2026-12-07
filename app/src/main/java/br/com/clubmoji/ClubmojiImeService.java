@@ -40,8 +40,8 @@ public class ClubmojiImeService extends InputMethodService {
         brand.setGravity(Gravity.CENTER);
         brand.setTextSize(14);
         root.addView(brand, new LinearLayout.LayoutParams(-1, 34));
-        addRow(symbols ? "*/:;!?_" : "⇧zxcvbnm⌫");
-        addRow(symbols ? "*/:;!?_" : "⇧zxcvbnm⌫");
+        addRow(symbols ? "1234567890" : "qwertyuiop");
+        addRow(symbols ? "@#$%&-+()" : "asdfghjkl");
         addRow(symbols ? "*/:;!?_" : "⇧zxcvbnm⌫");
         LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL);
