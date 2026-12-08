@@ -291,7 +291,11 @@ public class ClubmojiImeService extends InputMethodService {
             "meu","minha","muito","não","no","nosso","o","obrigado","onde","ou","para","palavra",
             "palmeiras","pelo","pode","por","porque","quero","que","quem","são","se","seleção",
             "sim","sobre","sua","também","teclado","tem","time","torcida","tudo","um","uma","você",
-            "vocês","vai","vamos","ver","vitória"
+            "vocês","vai","vamos","ver","vitória","atlético","bahia","botafogo","corinthians",
+            "cruzeiro","flamengo","fluminense","fortaleza","grêmio","internacional","palmeiras",
+            "santos","são","paulo","vasco","brasileirão","libertadores","sul-americana",
+            "mundial","campeonato","classificação","artilheiro","goleiro","zagueiro","lateral",
+            "meia","atacante","escalação","torneio","derby","clássico"
         };
         if (language.equals("en-US")) words = new String[]{"about","after","all","also","and","are","because","best","can","club","football","game","good","hello","here","how","love","match","more","my","not","now","please","team","thanks","the","this","today","what","when","where","with","you"};
         else if (language.equals("es-ES")) words = new String[]{"ahora","amigo","amor","bien","campeón","campo","club","como","con","copa","deporte","día","equipo","está","fútbol","gol","gracias","hola","juego","mejor","mucho","para","porque","puede","quiero","selección","sí","también","tiempo","todo","torcida","vamos"};
