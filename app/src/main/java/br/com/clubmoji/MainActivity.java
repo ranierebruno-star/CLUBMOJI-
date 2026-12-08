@@ -2,6 +2,7 @@ package br.com.clubmoji;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -11,181 +12,117 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
+import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.content.Context;
-import android.text.InputType;
 import android.widget.*;
+import android.text.InputType;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
 public class MainActivity extends Activity {
     private SharedPreferences prefs;
-    private LinearLayout content, nav;
-    private int accent = Color.rgb(0,190,220);
-    private int page = 0;
-    private EditText testField;
-    private int bg = Color.rgb(8,10,14);
-    private int surface = Color.rgb(19,23,30);
-    private int muted = Color.rgb(160,172,186);
+    private LinearLayout pageContent, root;
+    private int accent=Color.rgb(0,190,220), page=0;
+    private final int bg=Color.rgb(7,10,15), panel=Color.rgb(17,22,30), panel2=Color.rgb(23,29,39);
+    private final int muted=Color.rgb(151,163,178), line=Color.rgb(39,49,63);
+    private static final String[] TAB={"Início","Temas","Ferramentas","Conta"};
+    private static final String[] THEME_NAMES={"Aurora","São Paulo","Flamengo","Palmeiras","Carbono"};
+    private static final int[] THEME_COLORS={0xff00bedc,0xffd51f3b,0xffe21d36,0xff08a66a,0xffb9c4d0};
 
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        prefs=getSharedPreferences("clubmoji",MODE_PRIVATE);
-        accent=prefs.getInt("accent",Color.rgb(0,190,220));
-        showPage(0);
-    }
-
-    private GradientDrawable shape(int color,int radius,int strokeColor) {
-        GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(radius);
-        if(strokeColor!=0)d.setStroke(1,strokeColor); return d;
-    }
-    private TextView text(String s,int size,int color,boolean bold) {
-        TextView t=new TextView(this); t.setText(s); t.setTextSize(size); t.setTextColor(color);
-        if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD); return t;
-    }
-    private LinearLayout column() { LinearLayout l=new LinearLayout(this); l.setOrientation(1); return l; }
-    private LinearLayout row() { LinearLayout l=new LinearLayout(this); l.setOrientation(0); l.setGravity(Gravity.CENTER_VERTICAL); return l; }
-    private void gap(LinearLayout p,int h) { ViewSpace v=new ViewSpace(this); p.addView(v,new LinearLayout.LayoutParams(1,h)); }
-    private void card(LinearLayout p,android.view.View child) {
-        LinearLayout wrap=column(); wrap.setPadding(16,14,16,14); wrap.setBackground(shape(surface,22,Color.rgb(37,48,60)));
-        wrap.addView(child); LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.bottomMargin=12; p.addView(wrap,lp);
-    }
-    private void showPage(int selected) {
-        page=selected;
-        LinearLayout root=column(); root.setBackgroundColor(bg);
-        LinearLayout header=column(); header.setPadding(22,22,22,14);
-        LinearLayout brand=row();
-        ImageView logo=new ImageView(this); logo.setImageResource(R.mipmap.clubmoji_launcher);
-        logo.setScaleType(ImageView.ScaleType.FIT_CENTER); brand.addView(logo,new LinearLayout.LayoutParams(58,58));
-        LinearLayout brandText=column(); brandText.setPadding(12,0,0,0);
-        brandText.addView(text("CLUBMOJI",25,Color.WHITE,true));
-        brandText.addView(text("SEU TECLADO. SUA TORCIDA. SEU FUTEBOL.",10,muted,true));
-        brand.addView(brandText); header.addView(brand);
+    @Override public void onCreate(Bundle state){super.onCreate(state);prefs=getSharedPreferences("clubmoji",MODE_PRIVATE);accent=prefs.getInt("accent",THEME_COLORS[0]);showPage(0);}
+    private GradientDrawable shape(int color,int radius,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
+    private GradientDrawable gradient(int a,int b,int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{a,b});d.setCornerRadius(dp(radius));return d;}
+    private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
+    private TextView txt(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setIncludeFontPadding(false);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
+    private LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
+    private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
+    private void space(LinearLayout p,int h){View v=new View(this);p.addView(v,new LinearLayout.LayoutParams(1,dp(h)));}
+    private void pad(View v,int l,int t,int r,int b){v.setPadding(dp(l),dp(t),dp(r),dp(b));}
+    private void showPage(int selected){
+        page=selected; accent=prefs.getInt("accent",THEME_COLORS[0]);
+        root=col();root.setBackgroundColor(bg);
+        LinearLayout header=row();pad(header,20,17,20,12);
+        ImageView logo=new ImageView(this);int icon=getResources().getIdentifier("clubmoji_launcher","mipmap",getPackageName());if(icon!=0)logo.setImageResource(icon);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        header.addView(logo,new LinearLayout.LayoutParams(dp(42),dp(42)));
+        LinearLayout brand=col();pad(brand,10,0,0,0);
+        brand.addView(txt("CLUBMOJI",22,Color.WHITE,true));brand.addView(txt("SEU FUTEBOL. SUA IDENTIDADE.",9,muted,true));
+        header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+        TextView status=txt("●  BETA",10,accent,true);status.setBackground(shape(0xff10232c,30,0));pad(status,12,8,12,8);header.addView(status);
         root.addView(header);
-        nav=row(); nav.setPadding(12,8,12,12);
-        String[] tabs={"Início","Personalizar","Recursos","Proprietário"};
-        for(int i=0;i<tabs.length;i++){
-            final int index=i; TextView b=text(tabs[i],12,i==selected?Color.BLACK:muted,true);
-            b.setGravity(Gravity.CENTER); b.setPadding(8,13,8,13);
-            b.setBackground(shape(i==selected?accent:surface,16,0));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1); lp.setMargins(3,0,3,0); nav.addView(b,lp);
-            b.setOnClickListener(v->showPage(index));
-        }
-        root.addView(nav);
-        ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true);
-        content=column(); content.setPadding(16,4,16,24); scroll.addView(content);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
+        pageContent=col();pad(pageContent,18,10,18,24);scroll.addView(pageContent);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        setContentView(root);
-        if(selected==0) home(); else if(selected==1) customize(); else if(selected==2) features(); else owner();
+        buildPage(selected);
+        LinearLayout bottom=row();bottom.setBackgroundColor(0xff0d121a);pad(bottom,8,7,8,10);
+        String[] icons={"⌂","✦","▦","◉"};
+        for(int i=0;i<TAB.length;i++){final int ix=i;LinearLayout item=col();item.setGravity(Gravity.CENTER);TextView ic=txt(icons[i],21,i==selected?accent:muted,true);ic.setGravity(Gravity.CENTER);TextView label=txt(TAB[i],10,i==selected?Color.WHITE:muted,i==selected);label.setGravity(Gravity.CENTER);item.addView(ic);space(item,4);item.addView(label);item.setBackground(i==selected?shape(0xff17232d,16,0):null);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(52),1);lp.setMargins(dp(3),0,dp(3),0);bottom.addView(item,lp);item.setOnClickListener(v->showPage(ix));}
+        root.addView(bottom);setContentView(root);
     }
-
-    private void section(String title,String subtitle) {
-        content.addView(text(title,21,Color.WHITE,true));
-        TextView s=text(subtitle,13,muted,false); s.setPadding(0,5,0,16); content.addView(s);
+    private void heading(String eyebrow,String title,String sub){TextView e=txt(eyebrow.toUpperCase(),10,accent,true);pageContent.addView(e);space(pageContent,8);pageContent.addView(txt(title,27,Color.WHITE,true));TextView d=txt(sub,13,muted,false);d.setLineSpacing(dp(3),1f);pad(d,0,7,0,18);pageContent.addView(d);}
+    private LinearLayout card(){LinearLayout c=col();pad(c,16,16,16,16);c.setBackground(shape(panel,22,line));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);pageContent.addView(c,lp);return c;}
+    private TextView pill(String s,int color){TextView t=txt(s,9,color,true);t.setBackground(shape(0xff202a35,30,0));pad(t,9,6,9,6);return t;}
+    private void actionButton(LinearLayout parent,String label,Runnable action){TextView b=txt(label,13,Color.BLACK,true);b.setGravity(Gravity.CENTER);pad(b,16,13,16,13);b.setBackground(shape(accent,14,0));parent.addView(b,new LinearLayout.LayoutParams(-1,dp(46)));b.setOnClickListener(v->action.run());}
+    private void buildPage(int p){if(p==0)home();else if(p==1)themes();else if(p==2)tools();else account();}
+    private boolean enabled(){InputMethodManager imm=(InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);for(InputMethodInfo info:imm.getEnabledInputMethodList())if(info.getPackageName().equals(getPackageName()))return true;return false;}
+    private boolean selected(){String id=Settings.Secure.getString(getContentResolver(),Settings.Secure.DEFAULT_INPUT_METHOD);return id!=null&&id.startsWith(getPackageName()+"/");}
+    private void home(){
+        heading("Sua torcida começa aqui","O teclado da sua paixão.","Tudo o que você precisa para digitar com personalidade — com o futebol sempre à mão.");
+        LinearLayout hero=col();pad(hero,20,22,20,20);hero.setBackground(gradient(0xff103344,0xff111b2a,24));
+        hero.addView(pill("CLUBMOJI  •  TECLADO ANDROID",0xff71e3f2));space(hero,13);
+        TextView big=txt("Sua conversa.\nSua torcida.",29,Color.WHITE,true);big.setLineSpacing(dp(2),1f);hero.addView(big);
+        TextView sub=txt("A identidade do futebol dentro do seu teclado.",13,0xffc4d3df,false);pad(sub,0,9,0,16);hero.addView(sub);
+        TextView open=txt("PERSONALIZAR TECLADO  →",11,0xff80e6f4,true);hero.addView(open);open.setOnClickListener(v->showPage(1));
+        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.bottomMargin=dp(16);pageContent.addView(hero,hp);
+        LinearLayout setup=card();LinearLayout top=row();top.addView(txt("Configuração do teclado",16,Color.WHITE,true),new LinearLayout.LayoutParams(0,-2,1));top.addView(pill(selected()?"ATIVO":"CONFIGURAR",selected()?0xff55d69b:0xffffc66d));setup.addView(top);space(setup,7);
+        setup.addView(txt(enabled()?"CLUBMOJI está habilitado no Android.":"Ative o CLUBMOJI para ele aparecer na lista de métodos de entrada.",12,muted,false));space(setup,14);
+        step(setup,"01","Ativar no Android",enabled()?"Permissão de teclado concedida":"Habilite o CLUBMOJI nas configurações",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
+        step(setup,"02","Definir como teclado",selected()?"CLUBMOJI é seu teclado atual":"Escolha CLUBMOJI no seletor do Android",()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
+        LinearLayout test=card();test.addView(txt("EXPERIMENTE AGORA",10,accent,true));space(test,8);
+        EditText field=new InlineImageEditText(this);field.setTextColor(Color.WHITE);field.setHintTextColor(muted);field.setHint("Toque aqui para testar a digitação");field.setTextSize(15);field.setMinLines(2);field.setPadding(dp(13),dp(14),dp(13),dp(14));field.setBackground(shape(0xff0b1017,14,line));test.addView(field);
+        space(test,8);test.addView(txt("Dica: mantenha pressionada uma letra para ver os acentos.",11,muted,false));
+        LinearLayout quick=card();quick.addView(txt("Acesso rápido",16,Color.WHITE,true));space(quick,12);LinearLayout qr=row();quick.addView(qr);
+        quickAction(qr,"✦","Temas",()->showPage(1));quickAction(qr,"▦","Recursos",()->showPage(2));quickAction(qr,"◉","Proprietário",()->showPage(3));
     }
-    private void action(String title,String detail,String button,Runnable run) {
-        LinearLayout box=column(); box.addView(text(title,16,Color.WHITE,true));
-        TextView d=text(detail,12,muted,false); d.setPadding(0,5,0,12); box.addView(d);
-        TextView b=text(button,13,Color.BLACK,true); b.setGravity(Gravity.CENTER); b.setPadding(14,12,14,12); b.setBackground(shape(accent,14,0));
-        box.addView(b); b.setOnClickListener(v->run.run()); card(content,box);
+    private void step(LinearLayout box,String n,String title,String detail,Runnable r){LinearLayout lineRow=row();TextView num=txt(n,12,accent,true);num.setGravity(Gravity.CENTER);num.setBackground(shape(0xff102631,10,0));lineRow.addView(num,new LinearLayout.LayoutParams(dp(34),dp(34)));LinearLayout words=col();pad(words,11,0,0,0);words.addView(txt(title,13,Color.WHITE,true));space(words,4);words.addView(txt(detail,11,muted,false));lineRow.addView(words,new LinearLayout.LayoutParams(0,-2,1));TextView go=txt("ABRIR  ›",10,accent,true);lineRow.addView(go);lineRow.setOnClickListener(v->r.run());box.addView(lineRow);space(box,12);}
+    private void quickAction(LinearLayout parent,String icon,String label,Runnable r){LinearLayout item=col();item.setGravity(Gravity.CENTER);TextView i=txt(icon,20,accent,true);i.setGravity(Gravity.CENTER);item.addView(i);space(item,6);TextView t=txt(label,11,Color.WHITE,true);t.setGravity(Gravity.CENTER);item.addView(t);item.setOnClickListener(v->r.run());parent.addView(item,new LinearLayout.LayoutParams(0,dp(55),1));}
+    private void themes(){
+        heading("Personalização","Vista do seu jeito.","Escolha uma identidade visual e ajuste o teclado para o seu ritmo.");
+        LinearLayout selectedCard=card();selectedCard.addView(txt("TEMAS EM DESTAQUE",10,accent,true));space(selectedCard,12);
+        for(int i=0;i<THEME_NAMES.length;i++){final int ix=i;LinearLayout r=row();View dot=new View(this);dot.setBackground(shape(THEME_COLORS[i],30,0));r.addView(dot,new LinearLayout.LayoutParams(dp(28),dp(28)));LinearLayout words=col();pad(words,12,0,0,0);words.addView(txt(THEME_NAMES[i],14,Color.WHITE,true));space(words,3);words.addView(txt(i==0?"Azul elétrico • assinatura CLUBMOJI":"Paleta inspirada na torcida",10,muted,false));r.addView(words,new LinearLayout.LayoutParams(0,-2,1));TextView apply=txt(prefs.getInt("accent",THEME_COLORS[0])==THEME_COLORS[i]?"ATIVO":"APLICAR",10,accent,true);r.addView(apply);r.setPadding(0,dp(9),0,dp(9));selectedCard.addView(r);r.setOnClickListener(v->{int color=THEME_COLORS[ix];prefs.edit().putInt("accent",color).putInt("background",0xff080d13).apply();showPage(1);Toast.makeText(this,"Tema aplicado ao teclado.",Toast.LENGTH_SHORT).show();});if(i<THEME_NAMES.length-1){View divider=new View(this);divider.setBackgroundColor(line);selectedCard.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));}}
+        LinearLayout prefsCard=card();prefsCard.addView(txt("AJUSTES DE DIGITAÇÃO",10,accent,true));space(prefsCard,5);
+        toggle(prefsCard,"Linha de números","Números sempre visíveis acima das letras","number_row",true);
+        toggle(prefsCard,"Sugestões","Exibe sugestões simples durante a digitação","suggestions",true);
+        toggle(prefsCard,"Vibração","Resposta tátil ao pressionar as teclas","haptic",true);
+        toggle(prefsCard,"Som das teclas","Som discreto ao digitar","key_sound",false);
+        toggle(prefsCard,"Modo de uma mão","Preferência de layout compacto","one_hand",false);
+        toggle(prefsCard,"Área de transferência","Histórico local de até 8 textos","clipboard_enabled",true);
+        toggle(prefsCard,"Espaço automático","Adiciona espaço após pontuação","auto_space",true);
+        LinearLayout size=card();size.addView(txt("ALTURA DO TECLADO",10,accent,true));space(size,5);size.addView(txt("Ajuste o espaço de digitação",12,muted,false));SeekBar seek=new SeekBar(this);seek.setMax(4);seek.setProgress(prefs.getInt("keyboard_height",2));seek.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));seek.setThumbTintList(android.content.res.ColorStateList.valueOf(accent));seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int v,boolean user){if(user)prefs.edit().putInt("keyboard_height",v).apply();}public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}});size.addView(seek);
     }
-    private void home() {
-        section("Seu teclado de futebol","Configure, ative e teste o CLUBMOJI no seu Android.");
-        LinearLayout hero=column(); hero.setPadding(18,20,18,20);
-        hero.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(8,47,65),Color.rgb(17,23,34),Color.rgb(10,12,18)})); ((GradientDrawable)hero.getBackground()).setCornerRadius(24);
-        hero.addView(text("A TORCIDA COMEÇA AQUI",11,accent,true));
-        hero.addView(text("Digite com identidade.",24,Color.WHITE,true));
-        TextView desc=text("Um teclado Android com personalização e ferramentas voltadas ao universo do futebol.",13,Color.LTGRAY,false); desc.setPadding(0,8,0,14); hero.addView(desc);
-        card(content,hero);
-        action("01  Ativar o teclado","Abra as configurações de métodos de entrada do Android.","ABRIR CONFIGURAÇÕES",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
-        action("02  Selecionar CLUBMOJI","Escolha CLUBMOJI na lista de teclados disponíveis.","ESCOLHER TECLADO",()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
-        LinearLayout tester=column(); tester.addView(text("TESTE DE DIGITAÇÃO",15,Color.WHITE,true));
-        testField=new InlineImageEditText(this); testField.setSingleLine(false); testField.setMinLines(2); testField.setTextColor(Color.WHITE); testField.setHintTextColor(muted); testField.setHint("Toque aqui e digite usando o CLUBMOJI"); testField.setPadding(12,12,12,12); testField.setBackground(shape(Color.rgb(10,14,20),14,Color.rgb(50,65,80))); tester.addView(testField);
-        card(content,tester);
-        content.addView(text("Dica: depois de ativar e selecionar o teclado, toque no campo acima para testar a digitação.",12,muted,false));
+    private void toggle(LinearLayout parent,String title,String detail,String key,boolean def){LinearLayout r=row();LinearLayout words=col();words.addView(txt(title,13,Color.WHITE,true));space(words,4);words.addView(txt(detail,10,muted,false));r.addView(words,new LinearLayout.LayoutParams(0,-2,1));Switch sw=new Switch(this);sw.setChecked(prefs.getBoolean(key,def));sw.setOnCheckedChangeListener((b,v)->prefs.edit().putBoolean(key,v).apply());r.addView(sw);pad(r,0,dp(10),0,dp(10));parent.addView(r);View d=new View(this);d.setBackgroundColor(line);parent.addView(d,new LinearLayout.LayoutParams(-1,dp(1)));}
+    private void tools(){
+        heading("Central de ferramentas","Mais que um teclado.","Atalhos rápidos e recursos organizados para deixar tudo à mão.");
+        LinearLayout live=card();LinearLayout top=row();top.addView(txt("RECURSOS DO CLUBMOJI",10,accent,true),new LinearLayout.LayoutParams(0,-2,1));top.addView(pill("VERSÃO DE TESTE",0xffffc66d));live.addView(top);space(live,10);
+        tool(live,"⌨","Digitação QWERTY","Teclas, números, símbolos, acentos e comandos básicos","Disponível",0xff58d6a0);
+        tool(live,"⚽","Painel de futebol","Atalhos de símbolos e categorias temáticas","Básico",0xffffc66d);
+        tool(live,"▤","Área de transferência","Histórico local de textos copiados","Básico",0xffffc66d);
+        tool(live,"✦","Escudos e figurinhas oficiais","Catálogo visual depende de imagens autorizadas e licenças","Em construção",0xffffc66d);
+        tool(live,"⇢","Digitação por gesto, voz e tradução","Integrações e mecanismos próprios ainda não incluídos","Planejado",muted);
+        tool(live,"Aa","Previsão inteligente e idiomas","Motor linguístico avançado ainda necessário","Planejado",muted);
+        LinearLayout privacy=card();privacy.addView(txt("PRIVACIDADE",10,accent,true));space(privacy,8);privacy.addView(txt("O histórico de cópias desta versão fica armazenado localmente nas preferências do aplicativo. O CLUBMOJI não deve solicitar acesso a dados que não sejam necessários ao funcionamento.",12,muted,false));
     }
-    private void customize() {
-        section("Personalização","Ajuste a aparência e o comportamento do teclado.");
-        LinearLayout themes=column();
-        String[][] choices={{"CLUBMOJI • Azul","#00BEDC"},{"São Paulo • Tricolor","#D21D35"},{"Flamengo • Rubro-negro","#C51C32"},{"Palmeiras • Verde","#008B50"},{"Preto • Prata","#AAB8C4"}};
-        for(String[] item:choices){
-            LinearLayout r=row(); TextView sw=text("●",25,Color.parseColor(item[1]),true); r.addView(sw);
-            TextView name=text(item[0],14,Color.WHITE,true); name.setPadding(12,0,0,0); r.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-            TextView apply=text("APLICAR",11,accent,true); r.addView(apply);
-            r.setPadding(8,12,8,12); themes.addView(r);
-            r.setOnClickListener(v->{int color=Color.parseColor(item[1]); int background=item[0].startsWith("Palmeiras")?Color.rgb(7,23,15):item[0].startsWith("Flamengo")?Color.rgb(23,9,12):Color.rgb(9,12,17); prefs.edit().putInt("accent",color).putInt("background",background).apply(); accent=color; Toast.makeText(this,"Tema aplicado. Reabra o teclado para atualizar.",Toast.LENGTH_SHORT).show(); showPage(1);});
-            View divider=new View(this); divider.setBackgroundColor(Color.rgb(43,52,62)); themes.addView(divider,new LinearLayout.LayoutParams(-1,1));
-        }
-        card(content,themes);
-        setting("Altura do teclado","Ajuste a altura da área de digitação.", "keyboard_height",0,4,2);
-        toggle("Linha de números","Exibe os números acima das letras.","number_row",true);
-        toggle("Sugestões de palavras","Mostra sugestões simples durante a digitação.","suggestions",true);
-        toggle("Vibração ao tocar","Resposta tátil nas teclas.","haptic",true);
-        toggle("Som das teclas","Reproduz som ao tocar nas teclas.","key_sound",false);
-        toggle("Modo de uma mão","Ativa a preferência de layout compacto.","one_hand",false);
-        toggle("Área de transferência","Mantém histórico local de até 8 textos copiados.","clipboard_enabled",true);
-        toggle("Espaço automático","Preferência de espaço após pontuação.","auto_space",true);
+    private void tool(LinearLayout parent,String icon,String title,String desc,String status,int color){LinearLayout r=row();TextView ic=txt(icon,20,accent,true);ic.setGravity(Gravity.CENTER);ic.setBackground(shape(0xff202a36,12,0));r.addView(ic,new LinearLayout.LayoutParams(dp(40),dp(40)));LinearLayout w=col();pad(w,11,0,6,0);w.addView(txt(title,13,Color.WHITE,true));space(w,4);w.addView(txt(desc,10,muted,false));r.addView(w,new LinearLayout.LayoutParams(0,-2,1));TextView s=txt(status,9,color,true);r.addView(s);pad(r,0,dp(10),0,dp(10));parent.addView(r);View d=new View(this);d.setBackgroundColor(line);parent.addView(d,new LinearLayout.LayoutParams(-1,dp(1)));}
+    private void account(){
+        heading("Área do proprietário","Controle do CLUBMOJI.","Ferramentas locais de manutenção e diagnóstico deste aparelho.");
+        LinearLayout profile=card();profile.setBackground(gradient(0xff142a37,0xff151c29,22));TextView emblem=txt("◉",27,0xff8ae7f3,true);emblem.setGravity(Gravity.CENTER);emblem.setBackground(shape(0xff1c3c4a,18,0));profile.addView(emblem,new LinearLayout.LayoutParams(dp(54),dp(54)));space(profile,12);profile.addView(txt("Painel do proprietário",18,Color.WHITE,true));space(profile,5);profile.addView(txt("Acesso protegido por PIN local. A administração remota exige servidor autenticado.",12,muted,false));space(profile,15);actionButton(profile,"ENTRAR NO PAINEL  →",()->openOwnerGate());
+        LinearLayout info=card();info.addView(txt("ESTADO DO APLICATIVO",10,accent,true));space(info,10);statusLine(info,"Teclado habilitado",enabled());statusLine(info,"Teclado selecionado",selected());statusLine(info,"Catálogo oficial","Aguardando licenciamento");
+        LinearLayout about=card();about.addView(txt("CLUBMOJI",14,Color.WHITE,true));space(about,5);about.addView(txt("Sua torcida. Sua identidade.\nVersão 0.3.1 • build de testes",11,muted,false));
     }
-    private void toggle(String title,String detail,String key,boolean def) {
-        LinearLayout box=row(); LinearLayout labels=column(); labels.addView(text(title,14,Color.WHITE,true)); labels.addView(text(detail,11,muted,false)); box.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-        Switch sw=new Switch(this); sw.setChecked(prefs.getBoolean(key,def)); sw.setOnCheckedChangeListener((b,v)->prefs.edit().putBoolean(key,v).apply()); box.addView(sw); card(content,box);
-    }
-    private void setting(String title,String detail,String key,int min,int max,int def) {
-        LinearLayout box=column(); box.addView(text(title,14,Color.WHITE,true)); box.addView(text(detail,11,muted,false));
-        SeekBar seek=new SeekBar(this); seek.setMax(max-min); seek.setProgress(prefs.getInt(key,def)-min); seek.setProgressTintList(android.content.res.ColorStateList.valueOf(accent)); seek.setThumbTintList(android.content.res.ColorStateList.valueOf(accent));
-        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int p,boolean u){if(u)prefs.edit().putInt(key,p+min).apply();}public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}});
-        box.addView(seek); card(content,box);
-    }
-    private void features() {
-        section("Central de recursos","O que está disponível e o que exige desenvolvimento adicional.");
-        feature("Teclado QWERTY","Letras, números, símbolos, Shift, apagar, espaço e Enter.","DISPONÍVEL");
-        feature("Português","Acentos por toque prolongado e correções simples locais.","BÁSICO");
-        feature("Área de transferência","Histórico local com até 8 textos copiados.","BÁSICO");
-        feature("Temas e personalização","Paletas de cores, altura e preferências do teclado.","BÁSICO");
-        feature("Escudos oficiais e figurinhas","Catálogo de clubes, seleções, competições e mascotes depende de imagens e direitos de uso.","EM DESENVOLVIMENTO");
-        feature("Deslizar para digitar, voz e tradução","Integrações adicionais necessárias; não estão implementadas nesta versão.","PENDENTE");
-        feature("Sugestões inteligentes e idiomas","Motor linguístico e dicionários completos ainda necessários.","PENDENTE");
-        feature("Privacidade","O histórico de cópias é armazenado localmente nas preferências do app.","INFORMAÇÃO");
-    }
-    private void feature(String title,String detail,String status) {
-        LinearLayout box=column(); LinearLayout top=row(); top.addView(text(title,14,Color.WHITE,true),new LinearLayout.LayoutParams(0,-2,1));
-        TextView badge=text(status,9,accent,true); top.addView(badge); box.addView(top);
-        TextView d=text(detail,12,muted,false); d.setPadding(0,8,0,0); box.addView(d); card(content,box);
-    }
-    private void owner() {
-        section("Área do proprietário","Controles locais de manutenção e administração do aplicativo.");
-        action("Acesso administrativo","Proteja o painel com um PIN definido neste aparelho.","ENTRAR NO PAINEL",()->openOwnerGate());
-        content.addView(text("O PIN local protege somente este aparelho. Para administração remota, distribuição de catálogo e comandos exclusivos entre dispositivos, será necessário um serviço autenticado no servidor.",12,muted,false));
-    }
-    private void openOwnerGate() {
-        boolean first=!prefs.contains("owner_pin_hash");
-        EditText pin=new EditText(this); pin.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD); pin.setHint(first?"Crie um PIN com 6 ou mais dígitos":"Digite seu PIN");
-        new AlertDialog.Builder(this).setTitle(first?"Criar acesso do proprietário":"Autenticação do proprietário").setMessage(first?"Defina seu PIN administrativo. Guarde-o com segurança.":"Acesso restrito ao proprietário deste aparelho.").setView(pin).setNegativeButton("Cancelar",null).setPositiveButton(first?"Criar PIN":"Entrar",(d,w)->{
-            String value=pin.getText().toString(); if(value.length()<6){toast("Use pelo menos 6 dígitos.");return;}
-            String hash=hash(value);
-            if(first){prefs.edit().putString("owner_pin_hash",hash).apply();showOwnerCommands();}
-            else if(hash.equals(prefs.getString("owner_pin_hash","")))showOwnerCommands(); else toast("PIN incorreto.");
-        }).show();
-    }
-    private String hash(String value) {
-        try {byte[] bytes=MessageDigest.getInstance("SHA-256").digest(("CLUBMOJI_OWNER_"+value).getBytes(StandardCharsets.UTF_8));StringBuilder b=new StringBuilder();for(byte x:bytes)b.append(String.format(java.util.Locale.US,"%02x",x));return b.toString();}catch(Exception e){return "";}
-    }
-    private void showOwnerCommands() {
-        String[] options={"Modo de manutenção","Funções experimentais","Registro de diagnóstico","Publicação de catálogo"};
-        String[] keys={"owner_maintenance","owner_beta","owner_log","owner_catalog_publish"};
-        boolean[] checked=new boolean[keys.length]; for(int i=0;i<keys.length;i++)checked[i]=prefs.getBoolean(keys[i],i==2);
-        new AlertDialog.Builder(this).setTitle("CLUBMOJI • Proprietário").setMultiChoiceItems(options,checked,(d,which,isChecked)->prefs.edit().putBoolean(keys[which],isChecked).apply())
-        .setPositiveButton("Concluir",null).setNeutralButton("Redefinir preferências",(d,w)->new AlertDialog.Builder(this).setMessage("Redefinir preferências sem apagar o PIN do proprietário?").setNegativeButton("Cancelar",null).setPositiveButton("Redefinir",(dd,ww)->{String hash=prefs.getString("owner_pin_hash","");prefs.edit().clear().putString("owner_pin_hash",hash).apply();accent=Color.rgb(0,190,220);showPage(1);}).show()).show();
-    }
-
-    public void showReceivedImage(android.graphics.drawable.Drawable image) {
-        ImageView preview = new ImageView(this);
-        preview.setImageDrawable(image);
-        preview.setAdjustViewBounds(true);
-        preview.setMaxHeight(520);
-        new AlertDialog.Builder(this).setTitle("Imagem recebida no CLUBMOJI")
-            .setView(preview).setPositiveButton("Fechar", null).show();
-    }
+    private void statusLine(LinearLayout p,String name,boolean ok){LinearLayout r=row();r.addView(txt(name,12,Color.WHITE,false),new LinearLayout.LayoutParams(0,-2,1));r.addView(pill(ok?"OK":"PENDENTE",ok?0xff58d6a0:0xffffc66d));pad(r,0,dp(7),0,dp(7));p.addView(r);}
+    private void statusLine(LinearLayout p,String name,String value){LinearLayout r=row();r.addView(txt(name,12,Color.WHITE,false),new LinearLayout.LayoutParams(0,-2,1));r.addView(txt(value,10,muted,true));pad(r,0,dp(7),0,dp(7));p.addView(r);}
+    private void openOwnerGate(){boolean first=!prefs.contains("owner_pin_hash");EditText pin=new EditText(this);pin.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);pin.setHint(first?"Crie um PIN com 6 ou mais dígitos":"Digite seu PIN");new AlertDialog.Builder(this).setTitle(first?"Criar acesso do proprietário":"Autenticação").setMessage(first?"Defina um PIN para proteger o painel neste aparelho.":"Acesso restrito ao proprietário deste aparelho.").setView(pin).setNegativeButton("Cancelar",null).setPositiveButton(first?"Criar PIN":"Entrar",(d,w)->{String v=pin.getText().toString();if(v.length()<6){toast("Use pelo menos 6 dígitos.");return;}String h=hash(v);if(first){prefs.edit().putString("owner_pin_hash",h).apply();showOwnerCommands();}else if(h.equals(prefs.getString("owner_pin_hash","")))showOwnerCommands();else toast("PIN incorreto.");}).show();}
+    private String hash(String value){try{byte[] bytes=MessageDigest.getInstance("SHA-256").digest(("CLUBMOJI_OWNER_"+value).getBytes(StandardCharsets.UTF_8));StringBuilder b=new StringBuilder();for(byte x:bytes)b.append(String.format(java.util.Locale.US,"%02x",x));return b.toString();}catch(Exception e){return "";}}
+    private void showOwnerCommands(){String[] opts={"Modo de manutenção","Funções experimentais","Registro de diagnóstico","Publicação de catálogo"};String[] keys={"owner_maintenance","owner_beta","owner_log","owner_catalog_publish"};boolean[] checked=new boolean[keys.length];for(int i=0;i<keys.length;i++)checked[i]=prefs.getBoolean(keys[i],i==2);new AlertDialog.Builder(this).setTitle("CLUBMOJI • Proprietário").setMultiChoiceItems(opts,checked,(d,w,on)->prefs.edit().putBoolean(keys[w],on).apply()).setPositiveButton("Salvar",null).setNeutralButton("Redefinir preferências",(d,w)->new AlertDialog.Builder(this).setMessage("Redefinir preferências sem apagar o PIN?").setNegativeButton("Cancelar",null).setPositiveButton("Redefinir",(dd,ww)->{String h=prefs.getString("owner_pin_hash","");prefs.edit().clear().putString("owner_pin_hash",h).apply();showPage(1);}).show()).show();}
+    public void showReceivedImage(android.graphics.drawable.Drawable image){ImageView preview=new ImageView(this);preview.setImageDrawable(image);preview.setAdjustViewBounds(true);preview.setMaxHeight(520);new AlertDialog.Builder(this).setTitle("Imagem recebida no CLUBMOJI").setView(preview).setPositiveButton("Fechar",null).show();}
     private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
-    private static class ViewSpace extends android.view.View {ViewSpace(Context c){super(c);}}
 }
