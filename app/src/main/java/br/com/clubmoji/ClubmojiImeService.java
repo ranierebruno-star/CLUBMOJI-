@@ -68,6 +68,8 @@ public class ClubmojiImeService extends InputMethodService {
         SharedPreferences p = getSharedPreferences("clubmoji", MODE_PRIVATE);
         accent = p.getInt("accent", Color.rgb(0,170,220));
         root.setBackgroundColor(p.getInt("background", Color.rgb(10,10,12)));
+        int heightLevel = p.getInt("keyboard_height", 2);
+        root.setPadding(4, 2 + heightLevel, 4, 2 + heightLevel);
     }
 
     private void render() {
@@ -83,10 +85,12 @@ public class ClubmojiImeService extends InputMethodService {
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, 48));
 
         if (football) { renderFootball(); return; }
-        if (clipboard) { renderClipboard(); return; }
+        if (clipboard && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("clipboard_enabled", true)) { renderClipboard(); return; }
+        if (clipboard) clipboard = false;
 
-        renderSuggestions();
-        addKeyRow("1234567890", 48);
+        SharedPreferences keyboardPrefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
+        if (keyboardPrefs.getBoolean("suggestions", true)) renderSuggestions();
+        if (keyboardPrefs.getBoolean("number_row", true)) addKeyRow("1234567890", 48);
         if (!symbols) {
             addKeyRow(upper ? "QWERTYUIOP" : "qwertyuiop", 58);
             addKeyRow(upper ? "ASDFGHJKL" : "asdfghjkl", 58);
