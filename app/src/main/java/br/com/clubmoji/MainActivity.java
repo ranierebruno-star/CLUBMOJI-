@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
         page.setBackgroundColor(Color.rgb(8,8,10));
 
         ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.clubmoji_icon);
+        logo.setImageResource(R.mipmap.clubmoji_launcher);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
         page.addView(logo, new LinearLayout.LayoutParams(132,132));
 
