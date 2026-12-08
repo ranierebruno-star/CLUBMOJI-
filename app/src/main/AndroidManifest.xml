@@ -5,6 +5,7 @@
         android:icon="@mipmap/clubmoji_launcher"
         android:roundIcon="@drawable/clubmoji_icon"
         android:allowBackup="false">
+        <activity android:name=".VoiceInputActivity" android:exported="false" android:theme="@android:style/Theme.Material.Light.Dialog.NoActionBar" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
