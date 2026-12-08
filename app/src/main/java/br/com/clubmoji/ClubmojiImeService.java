@@ -31,7 +31,7 @@ import org.json.JSONArray;
 public class ClubmojiImeService extends InputMethodService {
     private LinearLayout root;
     private boolean symbols = false, football = false, clipboard = false, emoji = false, upper = true;
-    private String category = "Clubes BR";
+    private String category = "Jogo";
     private String language = "pt-BR";
     private int accent = Color.rgb(0, 170, 220);
     private ClipboardManager clipboardManager;
