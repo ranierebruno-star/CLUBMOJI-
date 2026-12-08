@@ -70,6 +70,13 @@ public class MainActivity extends Activity {
         addTheme(page, "Palmeiras • verde", Color.rgb(0,145,75), Color.rgb(7,18,12));
         addTheme(page, "Preto e prata", Color.rgb(180,190,200), Color.rgb(8,8,10));
 
+        TextView feedbackTitle = new TextView(this);
+        feedbackTitle.setText("FEEDBACK DO TECLADO");
+        feedbackTitle.setTextColor(Color.WHITE); feedbackTitle.setTextSize(14);
+        feedbackTitle.setPadding(0,14,0,6); page.addView(feedbackTitle);
+        addToggle(page, "haptic", "Vibração nas teclas", true);
+        addToggle(page, "key_sound", "Som ao tocar nas teclas", false);
+
         TextView tools = new TextView(this);
         tools.setText("O teclado já inclui digitação básica e um painel de transferência para colar o último texto copiado. O catálogo de escudos, figurinhas e recursos inteligentes será desenvolvido nas próximas etapas.");
         tools.setTextColor(Color.LTGRAY); tools.setTextSize(13);
@@ -89,6 +96,19 @@ public class MainActivity extends Activity {
 
     public void showReceivedImage(android.graphics.drawable.Drawable image) {
         if (receivedImage != null) receivedImage.setImageDrawable(image);
+    }
+
+    private void addToggle(LinearLayout page, String key, String label, boolean defaultValue) {
+        Button b = new Button(this);
+        boolean enabled = prefs.getBoolean(key, defaultValue);
+        b.setText(label + ": " + (enabled ? "ativado" : "desativado"));
+        b.setAllCaps(false);
+        b.setOnClickListener(v -> {
+            boolean next = !prefs.getBoolean(key, defaultValue);
+            prefs.edit().putBoolean(key, next).apply();
+            b.setText(label + ": " + (next ? "ativado" : "desativado"));
+        });
+        page.addView(b, new LinearLayout.LayoutParams(-1, 46));
     }
 
     private void addTheme(LinearLayout page, String label, int accent, int background) {
