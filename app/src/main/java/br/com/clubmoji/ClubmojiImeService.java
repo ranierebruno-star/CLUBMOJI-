@@ -8,6 +8,8 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.inputmethodservice.InputMethodService;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.SoundEffectConstants;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
@@ -303,7 +305,12 @@ public class ClubmojiImeService extends InputMethodService {
         b.setPadding(1,0,1,0);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,height,weight);
         lp.setMargins(2,3,2,3); row.addView(b,lp);
-        b.setOnClickListener(v -> action.run());
+        b.setOnClickListener(v -> {
+            SharedPreferences prefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
+            if (prefs.getBoolean("haptic", true)) v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            if (prefs.getBoolean("key_sound", false)) v.playSoundEffect(SoundEffectConstants.CLICK);
+            action.run();
+        });
         if (label.equals("⌫")) {
             b.setOnLongClickListener(v -> {
                 InputConnection ic = getCurrentInputConnection();
