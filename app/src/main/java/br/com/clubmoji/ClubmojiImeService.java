@@ -121,7 +121,7 @@ public class ClubmojiImeService extends InputMethodService {
         LinearLayout bottom = new LinearLayout(this);
         addButton(bottom, symbols ? "ABC" : "?123", 1.2f, 52, () -> { symbols = !symbols; render(); });
         addButton(bottom, ",", .7f, 52, () -> commit(","));
-        addButton(bottom, "Espaço", 4, 52, () -> commit(" "));
+        addButton(bottom, "Português (BR)", 4, 52, () -> commit(" "));
         addButton(bottom, ".", .7f, 52, () -> commit("."));
         addButton(bottom, "↵", 1.1f, 52, this::enter);
         root.addView(bottom, new LinearLayout.LayoutParams(-1, 58 + keyboardPrefs.getInt("keyboard_height", 2) * 2));
@@ -372,12 +372,12 @@ public class ClubmojiImeService extends InputMethodService {
 
     private void addButton(LinearLayout row, String label, float weight, int height, Runnable action) {
         Button b = new Button(this);
-        b.setText(label); b.setAllCaps(false);
+        b.setText(label); b.setAllCaps(false); b.setContentDescription(label);
         b.setTextSize(label.length()>5 ? 11 : (label.length()>2 ? 13 : 18));
         b.setTextColor(Color.WHITE);
-        int bg = (label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals("Espaço") || label.equals("↵")) ? accent : Color.rgb(29,35,44);
+        int bg = (label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals("Português (BR)") || label.equals("↵")) ? accent : Color.rgb(29,35,44);
         GradientDrawable keyShape = new GradientDrawable();
-        keyShape.setColor(bg); keyShape.setCornerRadius(label.equals("Espaço") ? 20 : 12);
+        keyShape.setColor(bg); keyShape.setCornerRadius(label.equals("Português (BR)") ? 20 : 12);
         keyShape.setStroke(1, label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals("↵") ? accent : Color.rgb(48,58,70));
         b.setBackground(keyShape);
         b.setElevation(2f);
@@ -392,7 +392,9 @@ public class ClubmojiImeService extends InputMethodService {
             if (prefs.getBoolean("key_sound", false)) v.playSoundEffect(SoundEffectConstants.CLICK);
             action.run();
         });
-        if (label.equals("⌫")) {
+        if (label.equals("Português (BR)")) {
+            b.setOnLongClickListener(v -> { ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker(); return true; });
+        } else if (label.equals("⌫")) {
             b.setOnLongClickListener(v -> {
                 InputConnection ic = getCurrentInputConnection();
                 if (ic != null) ic.deleteSurroundingText(100, 0);
