@@ -186,6 +186,6 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Imagem recebida no CLUBMOJI")
             .setView(preview).setPositiveButton("Fechar", null).show();
     }
-\n    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     private static class ViewSpace extends android.view.View {ViewSpace(Context c){super(c);}}
 }
