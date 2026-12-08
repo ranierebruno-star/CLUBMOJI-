@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.inputmethodservice.InputMethodService;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -69,7 +70,8 @@ public class ClubmojiImeService extends InputMethodService {
         accent = p.getInt("accent", Color.rgb(0,170,220));
         root.setBackgroundColor(p.getInt("background", Color.rgb(10,10,12)));
         int heightLevel = p.getInt("keyboard_height", 2);
-        root.setPadding(4, 2 + heightLevel, 4, 2 + heightLevel);
+        root.setPadding(5, 3 + heightLevel * 2, 5, 3 + heightLevel * 2);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
     }
 
     private void render() {
@@ -92,8 +94,9 @@ public class ClubmojiImeService extends InputMethodService {
         if (keyboardPrefs.getBoolean("suggestions", true)) renderSuggestions();
         if (keyboardPrefs.getBoolean("number_row", true)) addKeyRow("1234567890", 48);
         if (!symbols) {
-            addKeyRow(upper ? "QWERTYUIOP" : "qwertyuiop", 58);
-            addKeyRow(upper ? "ASDFGHJKL" : "asdfghjkl", 58);
+            int keyHeight = 52 + keyboardPrefs.getInt("keyboard_height", 2) * 3;
+            addKeyRow(upper ? "QWERTYUIOP" : "qwertyuiop", keyHeight);
+            addKeyRow(upper ? "ASDFGHJKL" : "asdfghjkl", keyHeight);
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER);
             addButton(row, "⇧", 1.15f, 56, () -> { upper = !upper; render(); });
@@ -103,7 +106,7 @@ public class ClubmojiImeService extends InputMethodService {
                 addButton(row, key, 1, 56, () -> commit(key));
             }
             addButton(row, "⌫", 1.25f, 56, this::deleteOne);
-            root.addView(row, new LinearLayout.LayoutParams(-1, 62));
+            root.addView(row, new LinearLayout.LayoutParams(-1, keyHeight + 4));
         } else {
             addKeyRow("@#$%&-+()", 58);
             addKeyRow("*/:;!?_'", 58);
@@ -118,7 +121,7 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(bottom, "Espaço", 4, 52, () -> commit(" "));
         addButton(bottom, ".", .7f, 52, () -> commit("."));
         addButton(bottom, "↵", 1.1f, 52, this::enter);
-        root.addView(bottom, new LinearLayout.LayoutParams(-1, 58));
+        root.addView(bottom, new LinearLayout.LayoutParams(-1, 58 + keyboardPrefs.getInt("keyboard_height", 2) * 2));
     }
 
     private void renderSuggestions() {
@@ -301,12 +304,17 @@ public class ClubmojiImeService extends InputMethodService {
     private void addButton(LinearLayout row, String label, float weight, int height, Runnable action) {
         Button b = new Button(this);
         b.setText(label); b.setAllCaps(false);
-        b.setTextSize(label.length()>5 ? 11 : 17);
+        b.setTextSize(label.length()>5 ? 11 : (label.length()>2 ? 13 : 18));
         b.setTextColor(Color.WHITE);
-        int bg = (label.equals("☺ Futebol") || label.equals("📋") || label.equals("⌨")) ? accent : Color.rgb(43,43,47);
-        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(bg));
+        int bg = (label.equals("☺ Futebol") || label.equals("📋") || label.equals("⌨") || label.equals("🌐") || label.equals("Espaço")) ? accent : Color.rgb(38,43,52);
+        GradientDrawable keyShape = new GradientDrawable();
+        keyShape.setColor(bg); keyShape.setCornerRadius(label.equals("Espaço") ? 22 : 14);
+        keyShape.setStroke(1, label.equals("☺ Futebol") || label.equals("📋") || label.equals("⌨") || label.equals("🌐") ? accent : Color.rgb(57,65,76));
+        b.setBackground(keyShape);
+        b.setElevation(2f);
         b.setMinWidth(0); b.setMinimumWidth(0); b.setMinHeight(0); b.setMinimumHeight(0);
         b.setPadding(1,0,1,0);
+        b.setIncludeFontPadding(false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,height,weight);
         lp.setMargins(2,3,2,3); row.addView(b,lp);
         b.setOnClickListener(v -> {
