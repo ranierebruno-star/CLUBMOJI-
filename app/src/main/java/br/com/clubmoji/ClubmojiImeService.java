@@ -15,6 +15,8 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.util.ArrayList;
+import org.json.JSONArray;
 
 public class ClubmojiImeService extends InputMethodService {
     private LinearLayout root;
@@ -91,31 +93,69 @@ public class ClubmojiImeService extends InputMethodService {
 
     private void renderClipboard() {
         TextView title = new TextView(this);
-        title.setText("ÁREA DE TRANSFERÊNCIA");
+        title.setText("ÁREA DE TRANSFERÊNCIA  •  HISTÓRICO");
         title.setTextColor(Color.WHITE); title.setGravity(Gravity.CENTER);
         title.setTypeface(null, Typeface.BOLD);
         root.addView(title, new LinearLayout.LayoutParams(-1, 42));
+
         ClipboardManager cm = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null && cm.hasPrimaryClip()) {
             ClipData clip = cm.getPrimaryClip();
             if (clip != null && clip.getItemCount() > 0) {
                 CharSequence value = clip.getItemAt(0).coerceToText(this);
-                Button paste = new Button(this);
-                paste.setText(value == null ? "Colar último texto" : value);
-                paste.setAllCaps(false);
-                paste.setMaxLines(3);
-                paste.setOnClickListener(v -> { if(value != null) commit(value.toString()); });
-                root.addView(paste, new LinearLayout.LayoutParams(-1, 80));
+                if (value != null && value.length() > 0) saveClipboardItem(value.toString());
             }
-        } else {
+        }
+
+        ArrayList<String> history = readClipboardHistory();
+        if (history.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("Nenhum texto copiado. Copie um texto em qualquer aplicativo e volte aqui.");
+            empty.setText("Seu histórico aparecerá aqui quando você copiar textos em outros aplicativos.");
             empty.setTextColor(Color.LTGRAY); empty.setGravity(Gravity.CENTER);
             root.addView(empty, new LinearLayout.LayoutParams(-1, 90));
+        } else {
+            for (String item : history) {
+                Button paste = new Button(this);
+                paste.setText(item);
+                paste.setAllCaps(false);
+                paste.setTextSize(13);
+                paste.setMaxLines(2);
+                paste.setGravity(Gravity.CENTER_VERTICAL);
+                paste.setOnClickListener(v -> commit(item));
+                root.addView(paste, new LinearLayout.LayoutParams(-1, 58));
+            }
         }
+
         LinearLayout actions = new LinearLayout(this);
-        addButton(actions, "Voltar ao teclado", 1, 52, () -> { clipboard = false; render(); });
+        addButton(actions, "Limpar histórico", 1, 48, () -> {
+            getSharedPreferences("clubmoji", MODE_PRIVATE).edit().remove("clipboard_history").apply();
+            render();
+        });
+        addButton(actions, "Voltar ao teclado", 1, 48, () -> { clipboard = false; render(); });
         root.addView(actions);
+    }
+
+    private ArrayList<String> readClipboardHistory() {
+        ArrayList<String> items = new ArrayList<>();
+        String raw = getSharedPreferences("clubmoji", MODE_PRIVATE).getString("clipboard_history", "[]");
+        try {
+            JSONArray json = new JSONArray(raw);
+            for (int i = 0; i < json.length(); i++) {
+                String value = json.optString(i, "");
+                if (!value.isEmpty()) items.add(value);
+            }
+        } catch (Exception ignored) { }
+        return items;
+    }
+
+    private void saveClipboardItem(String value) {
+        ArrayList<String> items = readClipboardHistory();
+        items.remove(value);
+        items.add(0, value);
+        while (items.size() > 8) items.remove(items.size() - 1);
+        JSONArray json = new JSONArray();
+        for (String item : items) json.put(item);
+        getSharedPreferences("clubmoji", MODE_PRIVATE).edit().putString("clipboard_history", json.toString()).apply();
     }
 
     private void renderFootball() {
