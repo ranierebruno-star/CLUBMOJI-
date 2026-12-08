@@ -107,8 +107,11 @@ public class MainActivity extends Activity {
         tool(live,"⚽","Painel de futebol","Atalhos de símbolos e categorias temáticas","Básico",0xffffc66d);
         tool(live,"▤","Área de transferência","Histórico local de textos copiados","Básico",0xffffc66d);
         tool(live,"✦","Escudos e figurinhas oficiais","Catálogo visual depende de imagens autorizadas e licenças","Em construção",0xffffc66d);
-        tool(live,"⇢","Digitação por gesto, voz e tradução","Integrações e mecanismos próprios ainda não incluídos","Planejado",muted);
-        tool(live,"Aa","Previsão inteligente e idiomas","Motor linguístico avançado ainda necessário","Planejado",muted);
+        tool(live,"🎙","Ditado por voz","Reconhecimento de fala do Android, conforme disponibilidade do aparelho","Disponível",0xff58d6a0);
+        tool(live,"☺","Painel de emojis","Emojis organizados por categorias e inserção direta","Disponível",0xff58d6a0);
+        tool(live,"⇢","Digitação por gesto e tradução","Ainda dependem de mecanismo e integração próprios","Planejado",muted);
+        tool(live,"🌐","Idiomas","Português, inglês e espanhol com troca pelo teclado","Básico",0xffffc66d);
+        tool(live,"Aa","Sugestões e previsão inteligente","Sugestões locais básicas; previsão avançada ainda necessária","Básico",0xffffc66d);
         LinearLayout privacy=card();privacy.addView(txt("PRIVACIDADE",10,accent,true));space(privacy,8);privacy.addView(txt("O histórico de cópias desta versão fica armazenado localmente nas preferências do aplicativo. O CLUBMOJI não deve solicitar acesso a dados que não sejam necessários ao funcionamento.",12,muted,false));
     }
     private void tool(LinearLayout parent,String icon,String title,String desc,String status,int color){LinearLayout r=row();TextView ic=txt(icon,20,accent,true);ic.setGravity(Gravity.CENTER);ic.setBackground(shape(0xff202a36,12,0));r.addView(ic,new LinearLayout.LayoutParams(dp(40),dp(40)));LinearLayout w=col();pad(w,11,0,6,0);w.addView(txt(title,13,Color.WHITE,true));space(w,4);w.addView(txt(desc,10,muted,false));r.addView(w,new LinearLayout.LayoutParams(0,-2,1));TextView s=txt(status,9,color,true);r.addView(s);pad(r,0,dp(10),0,dp(10));parent.addView(r);View d=new View(this);d.setBackgroundColor(line);parent.addView(d,new LinearLayout.LayoutParams(-1,dp(1)));}
