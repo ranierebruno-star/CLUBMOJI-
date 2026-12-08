@@ -177,7 +177,7 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     private void showEditingTools() {
-        PopupMenu menu = new PopupMenu(this, root.getChildAt(0).getChildAt(3));
+        PopupMenu menu = new PopupMenu(this, ((LinearLayout)root.getChildAt(0)).getChildAt(3));
         menu.getMenu().add("Selecionar tudo").setOnMenuItemClickListener(item -> contextAction(android.R.id.selectAll));
         menu.getMenu().add("Copiar").setOnMenuItemClickListener(item -> contextAction(android.R.id.copy));
         menu.getMenu().add("Colar").setOnMenuItemClickListener(item -> contextAction(android.R.id.paste));
