@@ -150,16 +150,16 @@ public class ClubmojiImeService extends InputMethodService {
             addButton(tabs,names[i],1,38,()->renderEmojiGroup(group));
         }
         root.addView(tabs,new LinearLayout.LayoutParams(-1,42));
-        renderEmojiGroup(1);
         LinearLayout bottom = new LinearLayout(this);
         addButton(bottom,"ABC  Voltar",1,42,()->{emoji=false;render();});
         root.addView(bottom);
+        renderEmojiGroup(1);
     }
 
     private void renderEmojiGroup(int group) {
         // Replace only the emoji grid, keeping the category bar and return action.
         if (root == null) return;
-        while (root.getChildCount() > 3) root.removeViewAt(3);
+        while (root.getChildCount() > 4) root.removeViewAt(3);
         String[][] groups = {
             {"😀","😃","😄","😁","😎","🥹","😂","🤣","😍","🤩","😢","😭"},
             {"⚽","🏆","🥇","🥈","🥉","🏟️","🥅","📣","🚩","🔥","⭐","💚"},
@@ -403,8 +403,8 @@ public class ClubmojiImeService extends InputMethodService {
         b.setTextColor(Color.WHITE);
         int bg = (label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals(languageBadge()) || label.equals("↵")) ? accent : Color.rgb(29,35,44);
         GradientDrawable keyShape = new GradientDrawable();
-        keyShape.setColor(bg); keyShape.setCornerRadius(label.equals("Português (BR)") ? 20 : 12);
-        keyShape.setStroke(1, label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals("↵") ? accent : Color.rgb(48,58,70));
+        keyShape.setColor(bg); keyShape.setCornerRadius(label.equals(languageBadge()) ? 20 : 12);
+        keyShape.setStroke(1, label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals(languageBadge()) || label.equals("↵") ? accent : Color.rgb(48,58,70));
         b.setBackground(keyShape);
         b.setElevation(2f);
         b.setMinWidth(0); b.setMinimumWidth(0); b.setMinHeight(0); b.setMinimumHeight(0);
