@@ -479,11 +479,7 @@ public class ClubmojiImeService extends InputMethodService {
         if (label.equals(languageBadge())) {
             b.setOnLongClickListener(v -> { showLanguageMenu(); return true; });
         } else if (label.equals("⌫")) {
-            b.setOnLongClickListener(v -> {
-                InputConnection ic = getCurrentInputConnection();
-                if (ic != null) ic.deleteSurroundingText(100, 0);
-                return true;
-            });
+            b.setOnLongClickListener(v -> { deletePreviousWord(); return true; });
         } else if (label.length() == 1 && Character.isLetter(label.charAt(0))) {
             b.setOnLongClickListener(v -> {
                 showAccentOptions(b, label);
@@ -565,6 +561,20 @@ public class ClubmojiImeService extends InputMethodService {
             default: return null;
         }
     }
+    private void deletePreviousWord() {
+        InputConnection ic=getCurrentInputConnection();
+        if(ic==null) return;
+        CharSequence before=ic.getTextBeforeCursor(64,0);
+        if(before==null || before.length()==0) return;
+        String value=before.toString();
+        int end=value.length();
+        while(end>0 && Character.isWhitespace(value.charAt(end-1))) end--;
+        int start=end;
+        while(start>0 && (Character.isLetterOrDigit(value.charAt(start-1)) || value.charAt(start-1)=='_')) start--;
+        if(start==end && start>0) start--;
+        ic.deleteSurroundingText(value.length()-start,0);
+    }
+
     private void deleteOne() { InputConnection ic=getCurrentInputConnection(); if(ic!=null) ic.deleteSurroundingText(1,0); }
     private String enterLabel() {
         EditorInfo info=getCurrentInputEditorInfo();
