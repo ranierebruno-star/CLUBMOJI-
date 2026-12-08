@@ -194,7 +194,7 @@ public class ClubmojiImeService extends InputMethodService {
         }
         LinearLayout bottom=new LinearLayout(this);
         bottom.setGravity(Gravity.CENTER);
-        addButton(bottom,"ABC",1,50,()->{ symbols=false; render(); });
+        addButton(bottom,"⌫",1,50,this::deleteOne);
         addButton(bottom,"🌐",1,50,this::showLanguageMenu);
         addButton(bottom,enterLabel(),1.4f,50,this::enter);
         root.addView(bottom,new LinearLayout.LayoutParams(-1,56));
