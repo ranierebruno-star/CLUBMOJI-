@@ -13,6 +13,12 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.CheckBox;
+import android.widget.SeekBar;
+import android.app.AlertDialog;
+import android.text.InputType;
+import java.security.MessageDigest;
+import java.nio.charset.StandardCharsets;
 import android.widget.ScrollView;
 
 public class MainActivity extends Activity {
@@ -77,6 +83,31 @@ public class MainActivity extends Activity {
         feedbackTitle.setPadding(0,14,0,6); page.addView(feedbackTitle);
         addToggle(page, "haptic", "Vibração nas teclas", true);
         addToggle(page, "key_sound", "Som ao tocar nas teclas", false);
+        addToggle(page, "suggestions", "Sugestões de palavras", true);
+        addToggle(page, "auto_space", "Espaço automático após pontuação", true);
+        addToggle(page, "one_hand", "Modo de uma mão", false);
+        addToggle(page, "number_row", "Linha de números", true);
+        addToggle(page, "clipboard_enabled", "Histórico da área de transferência", true);
+
+        TextView sizeTitle = new TextView(this);
+        sizeTitle.setText("ALTURA DO TECLADO");
+        sizeTitle.setTextColor(Color.WHITE); sizeTitle.setTextSize(14);
+        sizeTitle.setPadding(0,14,0,4); page.addView(sizeTitle);
+        SeekBar height = new SeekBar(this);
+        height.setMax(4); height.setProgress(prefs.getInt("keyboard_height",2));
+        height.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s,int p,boolean u) { if(u) prefs.edit().putInt("keyboard_height",p).apply(); }
+            public void onStartTrackingTouch(SeekBar s) {}
+            public void onStopTrackingTouch(SeekBar s) {}
+        });
+        page.addView(height, new LinearLayout.LayoutParams(-1,42));
+
+        Button admin = new Button(this);
+        admin.setText("PAINEL EXCLUSIVO DO PROPRIETÁRIO");
+        admin.setAllCaps(false);
+        admin.setOnClickListener(v -> openOwnerGate());
+        LinearLayout.LayoutParams adminLp = new LinearLayout.LayoutParams(-1,54);
+        adminLp.topMargin=20; page.addView(admin,adminLp);
 
         TextView tools = new TextView(this);
         tools.setText("O teclado já inclui digitação básica e um painel de transferência para colar o último texto copiado. O catálogo de escudos, figurinhas e recursos inteligentes será desenvolvido nas próximas etapas.");
@@ -100,6 +131,56 @@ public class MainActivity extends Activity {
 
     public void showReceivedImage(android.graphics.drawable.Drawable image) {
         if (receivedImage != null) receivedImage.setImageDrawable(image);
+    }
+
+    private void openOwnerGate() {
+        boolean first = !prefs.contains("owner_pin_hash");
+        EditText pin = new EditText(this);
+        pin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        pin.setHint(first ? "Crie um PIN de 6 dígitos" : "Digite seu PIN de administrador");
+        new AlertDialog.Builder(this).setTitle(first ? "Configurar proprietário" : "Acesso do proprietário")
+            .setMessage(first ? "Crie um PIN privado para proteger os comandos administrativos neste aparelho." : "Somente quem conhece o PIN pode abrir os comandos administrativos.")
+            .setView(pin).setNegativeButton("Cancelar",null).setPositiveButton(first ? "Criar PIN" : "Entrar",(d,w)->{
+                String value=pin.getText().toString();
+                if(value.length()<6) { toast("O PIN precisa ter pelo menos 6 números."); return; }
+                String hash=hashPin(value);
+                if(first) { prefs.edit().putString("owner_pin_hash",hash).apply(); showOwnerPanel(); }
+                else if(hash.equals(prefs.getString("owner_pin_hash",""))) showOwnerPanel();
+                else toast("PIN incorreto.");
+            }).show();
+    }
+
+    private String hashPin(String value) {
+        try {
+            byte[] bytes=MessageDigest.getInstance("SHA-256").digest(("CLUBMOJI_OWNER_"+value).getBytes(StandardCharsets.UTF_8));
+            StringBuilder out=new StringBuilder();
+            for(byte b:bytes) out.append(String.format(java.util.Locale.US,"%02x",b));
+            return out.toString();
+        } catch(Exception e) { return ""; }
+    }
+
+    private void showOwnerPanel() {
+        LinearLayout panel=new LinearLayout(this); panel.setPadding(24,12,24,12); panel.setOrientation(LinearLayout.VERTICAL);
+        TextView info=new TextView(this);
+        info.setText("CONTROLES DO PROPRIETÁRIO\\nAcesso local protegido por PIN neste aparelho.");
+        panel.addView(info);
+        addToggle(panel,"owner_maintenance","Modo de manutenção",false);
+        addToggle(panel,"owner_beta","Receber funções experimentais",false);
+        addToggle(panel,"owner_log","Registro de diagnóstico",true);
+        addToggle(panel,"owner_catalog_publish","Permitir publicação do catálogo",false);
+        new AlertDialog.Builder(this).setTitle("CLUBMOJI • Administração").setView(panel)
+            .setPositiveButton("Salvar",null)
+            .setNeutralButton("Redefinir preferências",(d,w)->new AlertDialog.Builder(this)
+                .setMessage("Redefinir temas e preferências? O PIN do proprietário será preservado.")
+                .setNegativeButton("Cancelar",null).setPositiveButton("Redefinir",(dd,ww)->{
+                    String pinHash=prefs.getString("owner_pin_hash","");
+                    prefs.edit().clear().putString("owner_pin_hash",pinHash).apply();
+                    selectedAccent=Color.rgb(0,170,220); buildScreen(); toast("Preferências redefinidas.");
+                }).show()).show();
+    }
+
+    private void toast(String message) {
+        android.widget.Toast.makeText(this,message,android.widget.Toast.LENGTH_LONG).show();
     }
 
     private void addToggle(LinearLayout page, String key, String label, boolean defaultValue) {
