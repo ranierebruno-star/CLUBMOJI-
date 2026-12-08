@@ -13,6 +13,7 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.ScrollView;
 
 public class MainActivity extends Activity {
     private ImageView receivedImage;
@@ -91,7 +92,10 @@ public class MainActivity extends Activity {
         receivedImage.setAdjustViewBounds(true);
         page.addView(receivedImage, new LinearLayout.LayoutParams(-1,120));
 
-        setContentView(page);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(page);
+        setContentView(scroll);
     }
 
     public void showReceivedImage(android.graphics.drawable.Drawable image) {
