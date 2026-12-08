@@ -219,6 +219,8 @@ public class ClubmojiImeService extends InputMethodService {
             if (candidate.startsWith(prefix) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
             if (matches.size() == 3) break;
         }
+        String learnedRaw = getSharedPreferences("clubmoji", MODE_PRIVATE).getString("learned_words", "[]");
+        try { JSONArray learned = new JSONArray(learnedRaw); for (int i=0;i<learned.length();i++) { String candidate=learned.optString(i, "").toLowerCase(java.util.Locale.forLanguageTag("pt-BR")); if(candidate.startsWith(prefix) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate); if(matches.size()==3) break; } } catch (Exception ignored) { }
         if (matches.isEmpty()) return;
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
@@ -232,7 +234,7 @@ public class ClubmojiImeService extends InputMethodService {
                 render();
             });
         }
-        root.addView(row, 0, new LinearLayout.LayoutParams(-1, 40));
+        root.addView(row, Math.min(1, root.getChildCount()), new LinearLayout.LayoutParams(-1, 40));
     }
 
     private void renderClipboard() {
@@ -436,6 +438,7 @@ public class ClubmojiImeService extends InputMethodService {
                 int start = typed.length();
                 while (start > 0 && Character.isLetter(typed.charAt(start - 1))) start--;
                 String word = typed.substring(start).toLowerCase(java.util.Locale.forLanguageTag("pt-BR"));
+                rememberWord(word);
                 String correction = commonCorrection(word);
                 if (correction != null) {
                     ic.deleteSurroundingText(word.length(), 0);
@@ -447,6 +450,17 @@ public class ClubmojiImeService extends InputMethodService {
         if (upper && s.length() == 1 && Character.isLetter(s.charAt(0))) upper = false;
         if (".".equals(s) || "!".equals(s) || "?".equals(s)) upper = true;
         render();
+    }
+
+    private void rememberWord(String word) {
+        if (word == null || word.length() < 3 || word.length() > 24) return;
+        for (int i=0;i<word.length();i++) if (!Character.isLetter(word.charAt(i))) return;
+        SharedPreferences p = getSharedPreferences("clubmoji", MODE_PRIVATE);
+        JSONArray current;
+        try { current = new JSONArray(p.getString("learned_words", "[]")); } catch (Exception e) { current = new JSONArray(); }
+        JSONArray next = new JSONArray(); next.put(word);
+        for (int i=0;i<current.length() && next.length()<100;i++) { String old=current.optString(i, ""); if (!old.equalsIgnoreCase(word)) next.put(old); }
+        p.edit().putString("learned_words", next.toString()).apply();
     }
 
     private String commonCorrection(String word) {
