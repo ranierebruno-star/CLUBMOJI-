@@ -292,13 +292,19 @@ public class ClubmojiImeService extends InputMethodService {
         if (language.equals("en-US")) words = new String[]{"about","after","all","also","and","are","because","best","can","club","football","game","good","hello","here","how","love","match","more","my","not","now","please","team","thanks","the","this","today","what","when","where","with","you"};
         else if (language.equals("es-ES")) words = new String[]{"ahora","amigo","amor","bien","campeón","campo","club","como","con","copa","deporte","día","equipo","está","fútbol","gol","gracias","hola","juego","mejor","mucho","para","porque","puede","quiero","selección","sí","también","tiempo","todo","torcida","vamos"};
         ArrayList<String> matches = new ArrayList<>();
+        String learnedRaw = getSharedPreferences("clubmoji", MODE_PRIVATE).getString("learned_words", "[]");
+        try {
+            JSONArray learned = new JSONArray(learnedRaw);
+            for (int i=0;i<learned.length() && matches.size()<3;i++) {
+                String candidate=learned.optString(i, "").toLowerCase(java.util.Locale.forLanguageTag(language));
+                if(candidate.startsWith(prefix) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
+            }
+        } catch (Exception ignored) { }
         for (String word : words) {
             String candidate = word.trim();
             if (candidate.startsWith(prefix) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
             if (matches.size() == 3) break;
         }
-        String learnedRaw = getSharedPreferences("clubmoji", MODE_PRIVATE).getString("learned_words", "[]");
-        try { JSONArray learned = new JSONArray(learnedRaw); for (int i=0;i<learned.length();i++) { String candidate=learned.optString(i, "").toLowerCase(java.util.Locale.forLanguageTag(language)); if(candidate.startsWith(prefix) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate); if(matches.size()==3) break; } } catch (Exception ignored) { }
         if (matches.isEmpty()) return;
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
@@ -523,6 +529,9 @@ public class ClubmojiImeService extends InputMethodService {
                 rememberWord(word);
                 String correction = getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_correct", true) ? commonCorrection(word) : null;
                 if (correction != null) {
+                    if (start < typed.length() && Character.isUpperCase(typed.charAt(start))) {
+                        correction = correction.substring(0,1).toUpperCase(java.util.Locale.forLanguageTag(language)) + correction.substring(1);
+                    }
                     ic.deleteSurroundingText(word.length(), 0);
                     ic.commitText(correction, 1);
                 }
