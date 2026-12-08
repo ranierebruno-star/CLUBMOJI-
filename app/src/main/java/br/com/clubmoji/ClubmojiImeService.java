@@ -83,6 +83,7 @@ public class ClubmojiImeService extends InputMethodService {
         if (football) { renderFootball(); return; }
         if (clipboard) { renderClipboard(); return; }
 
+        renderSuggestions();
         addKeyRow("1234567890", 48);
         if (!symbols) {
             addKeyRow(upper ? "QWERTYUIOP" : "qwertyuiop", 58);
@@ -112,6 +113,50 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(bottom, ".", .7f, 52, () -> commit("."));
         addButton(bottom, "↵", 1.1f, 52, this::enter);
         root.addView(bottom, new LinearLayout.LayoutParams(-1, 58));
+    }
+
+    private void renderSuggestions() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        CharSequence before = ic.getTextBeforeCursor(48, 0);
+        if (before == null || before.length() == 0) return;
+        String text = before.toString();
+        int end = text.length();
+        int start = end;
+        while (start > 0 && Character.isLetter(text.charAt(start - 1))) start--;
+        if (start == end) return;
+        String prefix = text.substring(start).toLowerCase(java.util.Locale.forLanguageTag("pt-BR"));
+        if (prefix.length() < 2) return;
+        String[] words = {
+            "ainda","agora","ajuda","amigo","amor","aplicativo","bola","bom","brasil","campeão",
+            "campo","casa","clube","clubes","com","como","compartilhar","copa"," Corinthians",
+            "de","dia","digitar","do","dos","e","ela","ele","em","emoji","escudo","está","estou",
+            "eu","fazer","futebol","gente","gol","hoje","isso","jogo","jogador","mais","melhor",
+            "meu","minha","muito","não","no","nosso","o","obrigado","onde","ou","para","palavra",
+            "palmeiras","pelo","pode","por","porque","quero","que","quem","são","se","seleção",
+            "sim","sobre","sua","também","teclado","tem","time","torcida","tudo","um","uma","você",
+            "vocês","vai","vamos","ver","vitória"
+        };
+        ArrayList<String> matches = new ArrayList<>();
+        for (String word : words) {
+            String candidate = word.trim();
+            if (candidate.startsWith(prefix) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
+            if (matches.size() == 3) break;
+        }
+        if (matches.isEmpty()) return;
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER);
+        for (String suggestion : matches) {
+            addButton(row, suggestion, 1, 38, () -> {
+                InputConnection current = getCurrentInputConnection();
+                if (current != null) {
+                    current.deleteSurroundingText(prefix.length(), 0);
+                    current.commitText(suggestion, 1);
+                }
+                render();
+            });
+        }
+        root.addView(row, 0, new LinearLayout.LayoutParams(-1, 40));
     }
 
     private void renderClipboard() {
@@ -297,10 +342,37 @@ public class ClubmojiImeService extends InputMethodService {
 
     private void commit(String s) {
         InputConnection ic = getCurrentInputConnection();
-        if (ic != null) ic.commitText(s, 1);
-        if (upper && s.length() == 1 && Character.isLetter(s.charAt(0))) {
-            upper = false;
-            render();
+        if (ic == null) return;
+        if (" ".equals(s)) {
+            CharSequence before = ic.getTextBeforeCursor(32, 0);
+            if (before != null) {
+                String typed = before.toString();
+                int start = typed.length();
+                while (start > 0 && Character.isLetter(typed.charAt(start - 1))) start--;
+                String word = typed.substring(start).toLowerCase(java.util.Locale.forLanguageTag("pt-BR"));
+                String correction = commonCorrection(word);
+                if (correction != null) {
+                    ic.deleteSurroundingText(word.length(), 0);
+                    ic.commitText(correction, 1);
+                }
+            }
+        }
+        ic.commitText(s, 1);
+        if (upper && s.length() == 1 && Character.isLetter(s.charAt(0))) upper = false;
+        if (".".equals(s) || "!".equals(s) || "?".equals(s)) upper = true;
+        render();
+    }
+
+    private String commonCorrection(String word) {
+        switch (word) {
+            case "vc": return "você";
+            case "pq": return "porque";
+            case "tb": return "também";
+            case "nao": return "não";
+            case "obg": return "obrigado";
+            case "q": return "que";
+            case "eh": return "é";
+            default: return null;
         }
     }
     private void deleteOne() { InputConnection ic=getCurrentInputConnection(); if(ic!=null) ic.deleteSurroundingText(1,0); }
