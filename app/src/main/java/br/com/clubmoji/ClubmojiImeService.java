@@ -10,6 +10,8 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.content.res.ColorStateList;
 import android.inputmethodservice.InputMethodService;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -447,16 +449,22 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     private void addButton(LinearLayout row, String label, float weight, int height, Runnable action) {
-        Button b = new Button(this);
-        b.setText(label); b.setAllCaps(false); b.setContentDescription(label);
+        TextView b = new TextView(this);
+        b.setText(label);
+        b.setContentDescription(label);
         b.setTextSize(label.length()>5 ? 11 : (label.length()>2 ? 13 : 18));
         b.setTextColor(Color.WHITE);
+        b.setGravity(Gravity.CENTER);
+        b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        b.setIncludeFontPadding(false);
+        b.setSingleLine(true);
+        b.setFocusable(false);
         int bg = (label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals(languageBadge()) || label.equals("↵")) ? accent : Color.rgb(29,35,44);
         GradientDrawable keyShape = new GradientDrawable();
         keyShape.setColor(bg); keyShape.setCornerRadius(label.equals(languageBadge()) ? 20 : 12);
         keyShape.setStroke(1, label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals(languageBadge()) || label.equals("↵") || label.equals("Ir") || label.equals("⌕") || label.equals("Enviar") || label.equals("OK") || label.equals("Próximo") ? accent : Color.rgb(48,58,70));
-        b.setBackground(keyShape);
-        b.setElevation(2f);
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), keyShape, keyShape));
+        b.setElevation(1.5f);
         b.setMinWidth(0); b.setMinimumWidth(0); b.setMinHeight(0); b.setMinimumHeight(0);
         b.setPadding(1,0,1,0);
         b.setIncludeFontPadding(false);
