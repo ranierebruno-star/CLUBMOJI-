@@ -524,7 +524,11 @@ public class ClubmojiImeService extends InputMethodService {
                 }
             }
         }
-        ic.commitText(s, 1);
+        if (s.length() == 1 && ",.;:!?".contains(s) && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_space", true)) {
+            CharSequence after = ic.getTextAfterCursor(1, 0);
+            if (after == null || after.length() == 0 || after.charAt(0) != ' ') ic.commitText(s + " ", 1);
+            else ic.commitText(s, 1);
+        } else { ic.commitText(s, 1); }
         if (upper && s.length() == 1 && Character.isLetter(s.charAt(0))) upper = false;
         if (".".equals(s) || "!".equals(s) || "?".equals(s)) upper = true;
         render();
