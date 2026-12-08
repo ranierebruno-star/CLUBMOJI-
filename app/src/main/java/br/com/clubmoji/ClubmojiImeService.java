@@ -24,7 +24,7 @@ import org.json.JSONArray;
 
 public class ClubmojiImeService extends InputMethodService {
     private LinearLayout root;
-    private boolean symbols = false, football = false, clipboard = false, upper = true;
+    private boolean symbols = false, football = false, clipboard = false, emoji = false, upper = true;
     private String category = "Clubes BR";
     private int accent = Color.rgb(0, 170, 220);
     private ClipboardManager clipboardManager;
@@ -48,7 +48,7 @@ public class ClubmojiImeService extends InputMethodService {
 
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
-        football = false; clipboard = false;
+        football = false; clipboard = false; emoji = false;
         clipboardManager = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboardManager != null) {
             clipboardManager.removePrimaryClipChangedListener(clipboardListener);
@@ -80,13 +80,16 @@ public class ClubmojiImeService extends InputMethodService {
         root.removeAllViews();
         LinearLayout toolbar = new LinearLayout(this);
         toolbar.setGravity(Gravity.CENTER);
-        addButton(toolbar, "☺ Futebol", 1.3f, 44, () -> { football = !football; clipboard = false; render(); });
-        addButton(toolbar, "📋", .7f, 44, () -> { clipboard = !clipboard; football = false; render(); });
-        addButton(toolbar, "⌨", .7f, 44, () -> { football = false; clipboard = false; symbols = false; render(); });
-        addButton(toolbar, "🌐", .7f, 44, () -> ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
+        toolbar.setPadding(2, 2, 2, 2);
+        addButton(toolbar, "⚽", 1, 44, () -> { football = !football; clipboard = false; emoji = false; render(); });
+        addButton(toolbar, "☺", 1, 44, () -> { emoji = !emoji; football = false; clipboard = false; render(); });
+        addButton(toolbar, "▤", 1, 44, () -> { clipboard = !clipboard; football = false; emoji = false; render(); });
+        addButton(toolbar, "✦", 1, 44, this::showEditingTools);
+        addButton(toolbar, "🌐", 1, 44, () -> ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, 48));
 
         if (football) { renderFootball(); return; }
+        if (emoji) { renderEmojiPanel(); return; }
         if (clipboard && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("clipboard_enabled", true)) { renderClipboard(); return; }
         if (clipboard) clipboard = false;
 
@@ -122,6 +125,70 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(bottom, ".", .7f, 52, () -> commit("."));
         addButton(bottom, "↵", 1.1f, 52, this::enter);
         root.addView(bottom, new LinearLayout.LayoutParams(-1, 58 + keyboardPrefs.getInt("keyboard_height", 2) * 2));
+    }
+
+    private void renderEmojiPanel() {
+        TextView heading = new TextView(this);
+        heading.setText("EMOJIS  •  EXPRESSÕES E TORCIDA");
+        heading.setTextColor(Color.WHITE);
+        heading.setTextSize(13);
+        heading.setTypeface(null, Typeface.BOLD);
+        heading.setGravity(Gravity.CENTER);
+        root.addView(heading, new LinearLayout.LayoutParams(-1, 38));
+        String[][] groups = {
+            {"😀","😃","😄","😁","😎","🥹","😂","🤣","😍","🤩","😢","😭"},
+            {"⚽","🏆","🥇","🥈","🥉","🏟️","🥅","📣","🚩","🔥","⭐","💚"},
+            {"👏","🙌","💪","🤝","👍","👎","🙏","✊","🤍","❤️","💙","🖤"},
+            {"🎉","🎊","🥳","🎯","🏅","📺","🎮","🎵","🌍","💥","⚡","👑"}
+        };
+        String[] names = {"Rostos","Futebol","Gestos","Extras"};
+        LinearLayout tabs = new LinearLayout(this);
+        for (int i=0;i<names.length;i++) {
+            final int group=i;
+            addButton(tabs,names[i],1,38,()->renderEmojiGroup(group));
+        }
+        root.addView(tabs,new LinearLayout.LayoutParams(-1,42));
+        renderEmojiGroup(1);
+        LinearLayout bottom = new LinearLayout(this);
+        addButton(bottom,"ABC  Voltar",1,42,()->{emoji=false;render();});
+        root.addView(bottom);
+    }
+
+    private void renderEmojiGroup(int group) {
+        // Replace only the emoji grid, keeping the category bar and return action.
+        if (root == null) return;
+        while (root.getChildCount() > 3) root.removeViewAt(2);
+        String[][] groups = {
+            {"😀","😃","😄","😁","😎","🥹","😂","🤣","😍","🤩","😢","😭"},
+            {"⚽","🏆","🥇","🥈","🥉","🏟️","🥅","📣","🚩","🔥","⭐","💚"},
+            {"👏","🙌","💪","🤝","👍","👎","🙏","✊","🤍","❤️","💙","🖤"},
+            {"🎉","🎊","🥳","🎯","🏅","📺","🎮","🎵","🌍","💥","⚡","👑"}
+        };
+        String[] items=groups[group];
+        for(int i=0;i<items.length;i+=4){
+            LinearLayout row=new LinearLayout(this);
+            row.setGravity(Gravity.CENTER);
+            for(int j=i;j<Math.min(i+4,items.length);j++){
+                final String value=items[j];
+                addButton(row,value,1,52,()->commit(value));
+            }
+            root.addView(row,2+(i/4),new LinearLayout.LayoutParams(-1,56));
+        }
+    }
+
+    private void showEditingTools() {
+        PopupMenu menu = new PopupMenu(this, root.getChildAt(0).getChildAt(3));
+        menu.getMenu().add("Selecionar tudo").setOnMenuItemClickListener(item -> contextAction(android.R.id.selectAll));
+        menu.getMenu().add("Copiar").setOnMenuItemClickListener(item -> contextAction(android.R.id.copy));
+        menu.getMenu().add("Colar").setOnMenuItemClickListener(item -> contextAction(android.R.id.paste));
+        menu.getMenu().add("Recortar").setOnMenuItemClickListener(item -> contextAction(android.R.id.cut));
+        menu.getMenu().add("Ocultar teclado").setOnMenuItemClickListener(item -> { requestHideSelf(0); return true; });
+        menu.show();
+    }
+
+    private boolean contextAction(int action) {
+        InputConnection ic=getCurrentInputConnection();
+        return ic!=null && ic.performContextMenuAction(action);
     }
 
     private void renderSuggestions() {
@@ -306,10 +373,10 @@ public class ClubmojiImeService extends InputMethodService {
         b.setText(label); b.setAllCaps(false);
         b.setTextSize(label.length()>5 ? 11 : (label.length()>2 ? 13 : 18));
         b.setTextColor(Color.WHITE);
-        int bg = (label.equals("☺ Futebol") || label.equals("📋") || label.equals("⌨") || label.equals("🌐") || label.equals("Espaço")) ? accent : Color.rgb(38,43,52);
+        int bg = (label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals("Espaço") || label.equals("↵")) ? accent : Color.rgb(29,35,44);
         GradientDrawable keyShape = new GradientDrawable();
-        keyShape.setColor(bg); keyShape.setCornerRadius(label.equals("Espaço") ? 22 : 14);
-        keyShape.setStroke(1, label.equals("☺ Futebol") || label.equals("📋") || label.equals("⌨") || label.equals("🌐") ? accent : Color.rgb(57,65,76));
+        keyShape.setColor(bg); keyShape.setCornerRadius(label.equals("Espaço") ? 20 : 12);
+        keyShape.setStroke(1, label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals("↵") ? accent : Color.rgb(48,58,70));
         b.setBackground(keyShape);
         b.setElevation(2f);
         b.setMinWidth(0); b.setMinimumWidth(0); b.setMinHeight(0); b.setMinimumHeight(0);
