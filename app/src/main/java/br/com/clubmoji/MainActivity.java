@@ -177,6 +177,15 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("CLUBMOJI • Proprietário").setMultiChoiceItems(options,checked,(d,which,isChecked)->prefs.edit().putBoolean(keys[which],isChecked).apply())
         .setPositiveButton("Concluir",null).setNeutralButton("Redefinir preferências",(d,w)->new AlertDialog.Builder(this).setMessage("Redefinir preferências sem apagar o PIN do proprietário?").setNegativeButton("Cancelar",null).setPositiveButton("Redefinir",(dd,ww)->{String hash=prefs.getString("owner_pin_hash","");prefs.edit().clear().putString("owner_pin_hash",hash).apply();accent=Color.rgb(0,190,220);showPage(1);}).show()).show();
     }
-    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+
+    public void showReceivedImage(android.graphics.drawable.Drawable image) {
+        ImageView preview = new ImageView(this);
+        preview.setImageDrawable(image);
+        preview.setAdjustViewBounds(true);
+        preview.setMaxHeight(520);
+        new AlertDialog.Builder(this).setTitle("Imagem recebida no CLUBMOJI")
+            .setView(preview).setPositiveButton("Fechar", null).show();
+    }
+\n    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     private static class ViewSpace extends android.view.View {ViewSpace(Context c){super(c);}}
 }
