@@ -157,7 +157,7 @@ public class ClubmojiImeService extends InputMethodService {
     private void renderEmojiGroup(int group) {
         // Replace only the emoji grid, keeping the category bar and return action.
         if (root == null) return;
-        while (root.getChildCount() > 3) root.removeViewAt(2);
+        while (root.getChildCount() > 3) root.removeViewAt(3);
         String[][] groups = {
             {"😀","😃","😄","😁","😎","🥹","😂","🤣","😍","🤩","😢","😭"},
             {"⚽","🏆","🥇","🥈","🥉","🏟️","🥅","📣","🚩","🔥","⭐","💚"},
@@ -172,7 +172,7 @@ public class ClubmojiImeService extends InputMethodService {
                 final String value=items[j];
                 addButton(row,value,1,52,()->commit(value));
             }
-            root.addView(row,2+(i/4),new LinearLayout.LayoutParams(-1,56));
+            root.addView(row,3+(i/4),new LinearLayout.LayoutParams(-1,56));
         }
     }
 
