@@ -54,6 +54,15 @@ public class ClubmojiImeService extends InputMethodService {
         if (clipboard && root != null) render();
     };
 
+    @Override public void onCreate() {
+        super.onCreate();
+    }
+
+    @Override public void onDestroy() {
+        if (voiceReceiverRegistered) { unregisterReceiver(voiceReceiver); voiceReceiverRegistered = false; }
+        super.onDestroy();
+    }
+
     @Override public View onCreateInputView() {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -82,7 +91,6 @@ public class ClubmojiImeService extends InputMethodService {
         if (clipboardManager != null) {
             clipboardManager.removePrimaryClipChangedListener(clipboardListener);
         }
-        if (voiceReceiverRegistered) { unregisterReceiver(voiceReceiver); voiceReceiverRegistered = false; }
         super.onFinishInputView(finishingInput);
     }
 
