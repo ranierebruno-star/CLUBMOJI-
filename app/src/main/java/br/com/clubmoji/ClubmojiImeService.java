@@ -124,16 +124,54 @@ public class ClubmojiImeService extends InputMethodService {
         heading.setTextColor(Color.WHITE); heading.setTypeface(null, Typeface.BOLD);
         heading.setGravity(Gravity.CENTER);
         root.addView(heading, new LinearLayout.LayoutParams(-1, 38));
+
         LinearLayout tabs = new LinearLayout(this);
-        String[] categories = {"Clubes BR","Mundo","Seleções","Copas"};
-        for (String c : categories) addButton(tabs, c, 1, 44, () -> { category = c; render(); });
-        root.addView(tabs, new LinearLayout.LayoutParams(-1, 50));
-        TextView note = new TextView(this);
-        note.setText("Categoria: " + category + "\nO catálogo de escudos oficiais ainda está em preparação.");
-        note.setTextColor(Color.LTGRAY); note.setGravity(Gravity.CENTER);
-        root.addView(note, new LinearLayout.LayoutParams(-1, 100));
+        String[] categories = {"Jogo","Títulos","Campo","Torcida"};
+        for (String c : categories) {
+            addButton(tabs, c, 1, 42, () -> { category = c; render(); });
+        }
+        root.addView(tabs, new LinearLayout.LayoutParams(-1, 48));
+
+        String[] items;
+        switch (category) {
+            case "Títulos":
+                items = new String[]{"🏆","🥇","🥈","🥉","🏅","🎖️","⚽","🔥"};
+                break;
+            case "Campo":
+                items = new String[]{"🥅","🏟️","🚩","🏁","📣","🟩","🟥","🟨"};
+                break;
+            case "Torcida":
+                items = new String[]{"🙌","👏","💪","🎉","🎊","🥳","❤️","⭐"};
+                break;
+            default:
+                category = "Jogo";
+                items = new String[]{"⚽","🏃","👟","🧤","🦵","💥","🎯","📺"};
+                break;
+        }
+
+        TextView hint = new TextView(this);
+        hint.setText("Toque para inserir um símbolo de futebol na conversa");
+        hint.setTextColor(Color.LTGRAY); hint.setGravity(Gravity.CENTER);
+        root.addView(hint, new LinearLayout.LayoutParams(-1, 34));
+
+        for (int i = 0; i < items.length; i += 4) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER);
+            for (int j = i; j < Math.min(i + 4, items.length); j++) {
+                final String item = items[j];
+                addButton(row, item, 1, 54, () -> commit(item));
+            }
+            root.addView(row, new LinearLayout.LayoutParams(-1, 58));
+        }
+
+        TextView limitation = new TextView(this);
+        limitation.setText("Símbolos Unicode de futebol. Os escudos oficiais de clubes e seleções e as figurinhas personalizadas serão adicionados em uma etapa própria, com imagens licenciadas ou autorizadas.");
+        limitation.setTextColor(Color.LTGRAY); limitation.setTextSize(11);
+        limitation.setGravity(Gravity.CENTER); limitation.setPadding(8, 4, 8, 4);
+        root.addView(limitation, new LinearLayout.LayoutParams(-1, 48));
+
         LinearLayout back = new LinearLayout(this);
-        addButton(back, "ABC  Voltar ao teclado", 1, 52, () -> { football = false; render(); });
+        addButton(back, "ABC  Voltar ao teclado", 1, 48, () -> { football = false; render(); });
         root.addView(back);
     }
 
