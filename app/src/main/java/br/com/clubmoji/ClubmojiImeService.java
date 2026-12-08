@@ -26,6 +26,7 @@ public class ClubmojiImeService extends InputMethodService {
     private LinearLayout root;
     private boolean symbols = false, football = false, clipboard = false, emoji = false, upper = true;
     private String category = "Clubes BR";
+    private String language = "pt-BR";
     private int accent = Color.rgb(0, 170, 220);
     private ClipboardManager clipboardManager;
     private final ClipboardManager.OnPrimaryClipChangedListener clipboardListener = () -> {
@@ -68,6 +69,7 @@ public class ClubmojiImeService extends InputMethodService {
     private void loadTheme() {
         SharedPreferences p = getSharedPreferences("clubmoji", MODE_PRIVATE);
         accent = p.getInt("accent", Color.rgb(0,170,220));
+        language = p.getString("keyboard_language", "pt-BR");
         root.setBackgroundColor(p.getInt("background", Color.rgb(10,10,12)));
         int heightLevel = p.getInt("keyboard_height", 2);
         root.setPadding(5, 3 + heightLevel * 2, 5, 3 + heightLevel * 2);
@@ -85,7 +87,7 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(toolbar, "☺", 1, 44, () -> { emoji = !emoji; football = false; clipboard = false; render(); });
         addButton(toolbar, "▤", 1, 44, () -> { clipboard = !clipboard; football = false; emoji = false; render(); });
         addButton(toolbar, "✦", 1, 44, this::showEditingTools);
-        addButton(toolbar, "🌐", 1, 44, () -> ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
+        addButton(toolbar, "🌐", 1, 44, this::showLanguageMenu);
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, 48));
 
         if (football) { renderFootball(); return; }
@@ -121,7 +123,7 @@ public class ClubmojiImeService extends InputMethodService {
         LinearLayout bottom = new LinearLayout(this);
         addButton(bottom, symbols ? "ABC" : "?123", 1.2f, 52, () -> { symbols = !symbols; render(); });
         addButton(bottom, ",", .7f, 52, () -> commit(","));
-        addButton(bottom, "Português (BR)", 4, 52, () -> commit(" "));
+        addButton(bottom, languageBadge(), 4, 52, () -> commit(" "));
         addButton(bottom, ".", .7f, 52, () -> commit("."));
         addButton(bottom, "↵", 1.1f, 52, this::enter);
         root.addView(bottom, new LinearLayout.LayoutParams(-1, 58 + keyboardPrefs.getInt("keyboard_height", 2) * 2));
@@ -191,6 +193,28 @@ public class ClubmojiImeService extends InputMethodService {
         return ic!=null && ic.performContextMenuAction(action);
     }
 
+    private String languageBadge() {
+        if (language.equals("en-US")) return "EN • US";
+        if (language.equals("es-ES")) return "ES • ES";
+        return "PT • BR";
+    }
+
+    private void showLanguageMenu() {
+        View anchor = ((LinearLayout)root.getChildAt(0)).getChildAt(4);
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add("Português (Brasil)").setOnMenuItemClickListener(item -> setLanguage("pt-BR"));
+        menu.getMenu().add("English (US)").setOnMenuItemClickListener(item -> setLanguage("en-US"));
+        menu.getMenu().add("Español").setOnMenuItemClickListener(item -> setLanguage("es-ES"));
+        menu.show();
+    }
+
+    private boolean setLanguage(String code) {
+        language = code;
+        getSharedPreferences("clubmoji", MODE_PRIVATE).edit().putString("keyboard_language", code).apply();
+        render();
+        return true;
+    }
+
     private void renderSuggestions() {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
@@ -201,7 +225,7 @@ public class ClubmojiImeService extends InputMethodService {
         int start = end;
         while (start > 0 && Character.isLetter(text.charAt(start - 1))) start--;
         if (start == end) return;
-        String prefix = text.substring(start).toLowerCase(java.util.Locale.forLanguageTag("pt-BR"));
+        String prefix = text.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
         if (prefix.length() < 2) return;
         String[] words = {
             "ainda","agora","ajuda","amigo","amor","aplicativo","bola","bom","brasil","campeão",
@@ -213,6 +237,8 @@ public class ClubmojiImeService extends InputMethodService {
             "sim","sobre","sua","também","teclado","tem","time","torcida","tudo","um","uma","você",
             "vocês","vai","vamos","ver","vitória"
         };
+        if (language.equals("en-US")) words = new String[]{"about","after","all","also","and","are","because","best","can","club","football","game","good","hello","here","how","love","match","more","my","not","now","please","team","thanks","the","this","today","what","when","where","with","you"};
+        else if (language.equals("es-ES")) words = new String[]{"ahora","amigo","amor","bien","campeón","campo","club","como","con","copa","deporte","día","equipo","está","fútbol","gol","gracias","hola","juego","mejor","mucho","para","porque","puede","quiero","selección","sí","también","tiempo","todo","torcida","vamos"};
         ArrayList<String> matches = new ArrayList<>();
         for (String word : words) {
             String candidate = word.trim();
@@ -375,7 +401,7 @@ public class ClubmojiImeService extends InputMethodService {
         b.setText(label); b.setAllCaps(false); b.setContentDescription(label);
         b.setTextSize(label.length()>5 ? 11 : (label.length()>2 ? 13 : 18));
         b.setTextColor(Color.WHITE);
-        int bg = (label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals("Português (BR)") || label.equals("↵")) ? accent : Color.rgb(29,35,44);
+        int bg = (label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals(languageBadge()) || label.equals("↵")) ? accent : Color.rgb(29,35,44);
         GradientDrawable keyShape = new GradientDrawable();
         keyShape.setColor(bg); keyShape.setCornerRadius(label.equals("Português (BR)") ? 20 : 12);
         keyShape.setStroke(1, label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals("↵") ? accent : Color.rgb(48,58,70));
@@ -392,8 +418,8 @@ public class ClubmojiImeService extends InputMethodService {
             if (prefs.getBoolean("key_sound", false)) v.playSoundEffect(SoundEffectConstants.CLICK);
             action.run();
         });
-        if (label.equals("Português (BR)")) {
-            b.setOnLongClickListener(v -> { ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker(); return true; });
+        if (label.equals(languageBadge())) {
+            b.setOnLongClickListener(v -> { showLanguageMenu(); return true; });
         } else if (label.equals("⌫")) {
             b.setOnLongClickListener(v -> {
                 InputConnection ic = getCurrentInputConnection();
@@ -439,9 +465,9 @@ public class ClubmojiImeService extends InputMethodService {
                 String typed = before.toString();
                 int start = typed.length();
                 while (start > 0 && Character.isLetter(typed.charAt(start - 1))) start--;
-                String word = typed.substring(start).toLowerCase(java.util.Locale.forLanguageTag("pt-BR"));
+                String word = typed.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
                 rememberWord(word);
-                String correction = commonCorrection(word);
+                String correction = language.equals("pt-BR") ? commonCorrection(word) : null;
                 if (correction != null) {
                     ic.deleteSurroundingText(word.length(), 0);
                     ic.commitText(correction, 1);
