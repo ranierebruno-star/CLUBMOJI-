@@ -18,6 +18,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.SoundEffectConstants;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
+import android.text.InputType;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
@@ -47,6 +48,7 @@ public class ClubmojiImeService extends InputMethodService {
         }
     };
     private final ClipboardManager.OnPrimaryClipChangedListener clipboardListener = () -> {
+        if (isPasswordField()) return;
         if (clipboardManager == null || !clipboardManager.hasPrimaryClip()) return;
         ClipData clip = clipboardManager.getPrimaryClip();
         if (clip == null || clip.getItemCount() == 0) return;
@@ -268,6 +270,7 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     private void renderSuggestions() {
+        if (isPasswordField()) return;
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         CharSequence before = ic.getTextBeforeCursor(48, 0);
@@ -547,8 +550,18 @@ public class ClubmojiImeService extends InputMethodService {
         render();
     }
 
+    private boolean isPasswordField() {
+        EditorInfo info=getCurrentInputEditorInfo();
+        if(info==null) return false;
+        int variation=info.inputType & InputType.TYPE_MASK_VARIATION;
+        return variation==InputType.TYPE_TEXT_VARIATION_PASSWORD
+            || variation==InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            || variation==InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+            || variation==InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+    }
+
     private void rememberWord(String word) {
-        if (word == null || word.length() < 3 || word.length() > 24) return;
+        if (isPasswordField() || word == null || word.length() < 3 || word.length() > 24) return;
         for (int i=0;i<word.length();i++) if (!Character.isLetter(word.charAt(i))) return;
         SharedPreferences p = getSharedPreferences("clubmoji", MODE_PRIVATE);
         JSONArray current;
