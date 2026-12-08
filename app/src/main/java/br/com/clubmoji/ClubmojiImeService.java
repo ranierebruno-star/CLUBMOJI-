@@ -128,6 +128,8 @@ public class ClubmojiImeService extends InputMethodService {
         if (clipboard && !isPasswordField() && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("clipboard_enabled", true)) { renderClipboard(); applyOneHandLayout(); return; }
         if (clipboard) clipboard = false;
 
+        if (isNumericInput()) { renderNumericKeyboard(); applyOneHandLayout(); return; }
+
         SharedPreferences keyboardPrefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
         if (keyboardPrefs.getBoolean("suggestions", true)) renderSuggestions();
         if (keyboardPrefs.getBoolean("number_row", true)) addKeyRow("1234567890", 48);
@@ -161,6 +163,48 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(bottom, enterLabel(), 1.1f, 52, this::enter);
         root.addView(bottom, new LinearLayout.LayoutParams(-1, 58 + keyboardPrefs.getInt("keyboard_height", 2) * 2));
         applyOneHandLayout();
+    }
+
+    private boolean isNumericInput() {
+        EditorInfo info=getCurrentInputEditorInfo();
+        if(info==null) return false;
+        int inputClass=info.inputType & InputType.TYPE_MASK_CLASS;
+        return inputClass==InputType.TYPE_CLASS_NUMBER || inputClass==InputType.TYPE_CLASS_PHONE;
+    }
+
+    private void renderNumericKeyboard() {
+        EditorInfo info=getCurrentInputEditorInfo();
+        int inputClass=info==null?InputType.TYPE_CLASS_NUMBER:info.inputType & InputType.TYPE_MASK_CLASS;
+        String[][] rows=inputClass==InputType.TYPE_CLASS_PHONE
+            ? new String[][]{{"1","2","3"},{"4","5","6"},{"7","8","9"},{"+*#","0","⌫"}}
+            : new String[][]{{"1","2","3"},{"4","5","6"},{"7","8","9"},{"-","0",(info!=null && (info.inputType & InputType.TYPE_NUMBER_FLAG_DECIMAL)!=0)?".":"⌫"}};
+        for(String[] keys:rows) {
+            LinearLayout row=new LinearLayout(this);
+            row.setGravity(Gravity.CENTER);
+            for(String key:keys) {
+                addButton(row,key,1,58,()->{
+                    if("⌫".equals(key)) deleteOne();
+                    else if("+*#".equals(key)) showPhoneSymbols();
+                    else commit(key);
+                });
+            }
+            root.addView(row,new LinearLayout.LayoutParams(-1,62));
+        }
+        LinearLayout bottom=new LinearLayout(this);
+        bottom.setGravity(Gravity.CENTER);
+        addButton(bottom,"ABC",1,50,()->{ symbols=false; render(); });
+        addButton(bottom,"🌐",1,50,this::showLanguageMenu);
+        addButton(bottom,enterLabel(),1.4f,50,this::enter);
+        root.addView(bottom,new LinearLayout.LayoutParams(-1,56));
+    }
+
+    private void showPhoneSymbols() {
+        new AlertDialog.Builder(this)
+            .setTitle("Símbolos do telefone")
+            .setItems(new String[]{"+","*","#","⌫"},(dialog,which)->{
+                String[] values={"+","*","#",""};
+                if(which==3) deleteOne(); else commit(values[which]);
+            }).show();
     }
 
     private void renderEmojiPanel() {
