@@ -246,7 +246,7 @@ public class ClubmojiImeService extends InputMethodService {
             if (matches.size() == 3) break;
         }
         String learnedRaw = getSharedPreferences("clubmoji", MODE_PRIVATE).getString("learned_words", "[]");
-        try { JSONArray learned = new JSONArray(learnedRaw); for (int i=0;i<learned.length();i++) { String candidate=learned.optString(i, "").toLowerCase(java.util.Locale.forLanguageTag("pt-BR")); if(candidate.startsWith(prefix) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate); if(matches.size()==3) break; } } catch (Exception ignored) { }
+        try { JSONArray learned = new JSONArray(learnedRaw); for (int i=0;i<learned.length();i++) { String candidate=learned.optString(i, "").toLowerCase(java.util.Locale.forLanguageTag(language)); if(candidate.startsWith(prefix) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate); if(matches.size()==3) break; } } catch (Exception ignored) { }
         if (matches.isEmpty()) return;
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
