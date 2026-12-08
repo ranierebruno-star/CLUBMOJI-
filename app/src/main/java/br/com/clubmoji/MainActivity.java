@@ -92,6 +92,7 @@ public class MainActivity extends Activity {
         LinearLayout prefsCard=card();prefsCard.addView(txt("AJUSTES DE DIGITAÇÃO",10,accent,true));space(prefsCard,5);
         toggle(prefsCard,"Linha de números","Números sempre visíveis acima das letras","number_row",true);
         toggle(prefsCard,"Sugestões","Exibe sugestões simples durante a digitação","suggestions",true);
+        toggle(prefsCard,"Correção automática","Corrige abreviações e erros comuns ao inserir espaço","auto_correct",true);
         toggle(prefsCard,"Vibração","Resposta tátil ao pressionar as teclas","haptic",true);
         toggle(prefsCard,"Som das teclas","Som discreto ao digitar","key_sound",false);
         toggle(prefsCard,"Modo de uma mão","Preferência de layout compacto","one_hand",false);
