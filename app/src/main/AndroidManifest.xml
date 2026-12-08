@@ -2,7 +2,7 @@
     <application
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:label="CLUBMOJI"
-        android:icon="@drawable/clubmoji_icon"
+        android:icon="@mipmap/clubmoji_launcher"
         android:roundIcon="@drawable/clubmoji_icon"
         android:allowBackup="false">
         <activity android:name=".MainActivity" android:exported="true">
