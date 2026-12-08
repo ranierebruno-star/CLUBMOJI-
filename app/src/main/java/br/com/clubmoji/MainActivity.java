@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
         action("01  Ativar o teclado","Abra as configurações de métodos de entrada do Android.","ABRIR CONFIGURAÇÕES",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
         action("02  Selecionar CLUBMOJI","Escolha CLUBMOJI na lista de teclados disponíveis.","ESCOLHER TECLADO",()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
         LinearLayout tester=column(); tester.addView(text("TESTE DE DIGITAÇÃO",15,Color.WHITE,true));
-        testField=new EditText(this); testField.setSingleLine(false); testField.setMinLines(2); testField.setTextColor(Color.WHITE); testField.setHintTextColor(muted); testField.setHint("Toque aqui e digite usando o CLUBMOJI"); testField.setPadding(12,12,12,12); testField.setBackground(shape(Color.rgb(10,14,20),14,Color.rgb(50,65,80))); tester.addView(testField);
+        testField=new InlineImageEditText(this); testField.setSingleLine(false); testField.setMinLines(2); testField.setTextColor(Color.WHITE); testField.setHintTextColor(muted); testField.setHint("Toque aqui e digite usando o CLUBMOJI"); testField.setPadding(12,12,12,12); testField.setBackground(shape(Color.rgb(10,14,20),14,Color.rgb(50,65,80))); tester.addView(testField);
         card(content,tester);
         content.addView(text("Dica: depois de ativar e selecionar o teclado, toque no campo acima para testar a digitação.",12,muted,false));
     }
