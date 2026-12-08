@@ -117,14 +117,14 @@ public class ClubmojiImeService extends InputMethodService {
         toolbar.setPadding(2, 2, 2, 2);
         addButton(toolbar, "⚽", 1, 44, () -> { football = !football; clipboard = false; emoji = false; render(); });
         addButton(toolbar, "☺", 1, 44, () -> { emoji = !emoji; football = false; clipboard = false; render(); });
-        addButton(toolbar, "▤", 1, 44, () -> { clipboard = !clipboard; football = false; emoji = false; render(); });
+        addButton(toolbar, "▤", 1, 44, () -> { if (isPasswordField()) { android.widget.Toast.makeText(this, "Área de transferência desativada em campos de senha.", android.widget.Toast.LENGTH_SHORT).show(); return; } clipboard = !clipboard; football = false; emoji = false; render(); });
         addButton(toolbar, "✦", 1, 44, this::showEditingTools);
         addButton(toolbar, "🌐", 1, 44, this::showLanguageMenu);
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, 48));
 
         if (football) { renderFootball(); applyOneHandLayout(); return; }
         if (emoji) { renderEmojiPanel(); applyOneHandLayout(); return; }
-        if (clipboard && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("clipboard_enabled", true)) { renderClipboard(); applyOneHandLayout(); return; }
+        if (clipboard && !isPasswordField() && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("clipboard_enabled", true)) { renderClipboard(); applyOneHandLayout(); return; }
         if (clipboard) clipboard = false;
 
         SharedPreferences keyboardPrefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
