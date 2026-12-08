@@ -63,6 +63,7 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     @Override public void onDestroy() {
+        if (clipboardManager != null) clipboardManager.removePrimaryClipChangedListener(clipboardListener);
         if (voiceReceiverRegistered) { unregisterReceiver(voiceReceiver); voiceReceiverRegistered = false; }
         super.onDestroy();
     }
