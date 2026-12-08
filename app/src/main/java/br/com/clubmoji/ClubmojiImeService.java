@@ -23,6 +23,16 @@ public class ClubmojiImeService extends InputMethodService {
     private boolean symbols = false, football = false, clipboard = false, upper = true;
     private String category = "Clubes BR";
     private int accent = Color.rgb(0, 170, 220);
+    private ClipboardManager clipboardManager;
+    private final ClipboardManager.OnPrimaryClipChangedListener clipboardListener = () -> {
+        if (clipboardManager == null || !clipboardManager.hasPrimaryClip()) return;
+        ClipData clip = clipboardManager.getPrimaryClip();
+        if (clip == null || clip.getItemCount() == 0) return;
+        CharSequence copied = clip.getItemAt(0).coerceToText(this);
+        if (copied == null || copied.length() == 0) return;
+        saveClipboardItem(copied.toString());
+        if (clipboard && root != null) render();
+    };
 
     @Override public View onCreateInputView() {
         root = new LinearLayout(this);
@@ -35,8 +45,20 @@ public class ClubmojiImeService extends InputMethodService {
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
         football = false; clipboard = false;
+        clipboardManager = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboardManager != null) {
+            clipboardManager.removePrimaryClipChangedListener(clipboardListener);
+            clipboardManager.addPrimaryClipChangedListener(clipboardListener);
+        }
         loadTheme();
         render();
+    }
+
+    @Override public void onFinishInputView(boolean finishingInput) {
+        if (clipboardManager != null) {
+            clipboardManager.removePrimaryClipChangedListener(clipboardListener);
+        }
+        super.onFinishInputView(finishingInput);
     }
 
     private void loadTheme() {
