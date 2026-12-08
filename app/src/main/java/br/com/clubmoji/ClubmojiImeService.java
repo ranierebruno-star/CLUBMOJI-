@@ -521,7 +521,7 @@ public class ClubmojiImeService extends InputMethodService {
         InputConnection ic=getCurrentInputConnection(); if(ic==null)return;
         EditorInfo info=getCurrentInputEditorInfo();
         int action=info==null?EditorInfo.IME_ACTION_NONE:info.imeOptions & EditorInfo.IME_MASK_ACTION;
-        if(action==EditorInfo.IME_ACTION_GO || action==EditorInfo.IME_ACTION_SEARCH || action==EditorInfo.IME_ACTION_SEND || action==EditorInfo.IME_ACTION_DONE) ic.performEditorAction(action);
+        if(action==EditorInfo.IME_ACTION_GO || action==EditorInfo.IME_ACTION_SEARCH || action==EditorInfo.IME_ACTION_SEND || action==EditorInfo.IME_ACTION_DONE || action==EditorInfo.IME_ACTION_NEXT) ic.performEditorAction(action);
         else ic.commitText("\n",1);
     }
 }
