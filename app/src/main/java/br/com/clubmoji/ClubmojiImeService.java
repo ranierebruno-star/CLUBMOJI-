@@ -118,9 +118,9 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(toolbar, "🌐", 1, 44, this::showLanguageMenu);
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, 48));
 
-        if (football) { renderFootball(); return; }
-        if (emoji) { renderEmojiPanel(); return; }
-        if (clipboard && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("clipboard_enabled", true)) { renderClipboard(); return; }
+        if (football) { renderFootball(); applyOneHandLayout(); return; }
+        if (emoji) { renderEmojiPanel(); applyOneHandLayout(); return; }
+        if (clipboard && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("clipboard_enabled", true)) { renderClipboard(); applyOneHandLayout(); return; }
         if (clipboard) clipboard = false;
 
         SharedPreferences keyboardPrefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
@@ -155,6 +155,7 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(bottom, ".", .7f, 52, () -> commit("."));
         addButton(bottom, enterLabel(), 1.1f, 52, this::enter);
         root.addView(bottom, new LinearLayout.LayoutParams(-1, 58 + keyboardPrefs.getInt("keyboard_height", 2) * 2));
+        applyOneHandLayout();
     }
 
     private void renderEmojiPanel() {
@@ -247,6 +248,21 @@ public class ClubmojiImeService extends InputMethodService {
         getSharedPreferences("clubmoji", MODE_PRIVATE).edit().putString("keyboard_language", code).apply();
         render();
         return true;
+    }
+
+    private void applyOneHandLayout() {
+        boolean enabled = getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("one_hand", false);
+        if (!enabled || root == null) return;
+        int width = (int)(getResources().getDisplayMetrics().widthPixels * 0.82f);
+        root.setGravity(Gravity.RIGHT);
+        for (int i=0;i<root.getChildCount();i++) {
+            View child=root.getChildAt(i);
+            if (child.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+                LinearLayout.LayoutParams params=(LinearLayout.LayoutParams)child.getLayoutParams();
+                params.width=width;
+                child.setLayoutParams(params);
+            }
+        }
     }
 
     private void renderSuggestions() {
