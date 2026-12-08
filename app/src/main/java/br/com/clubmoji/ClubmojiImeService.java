@@ -521,7 +521,7 @@ public class ClubmojiImeService extends InputMethodService {
                 while (start > 0 && Character.isLetter(typed.charAt(start - 1))) start--;
                 String word = typed.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
                 rememberWord(word);
-                String correction = language.equals("pt-BR") ? commonCorrection(word) : null;
+                String correction = getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_correct", true) ? commonCorrection(word) : null;
                 if (correction != null) {
                     ic.deleteSurroundingText(word.length(), 0);
                     ic.commitText(correction, 1);
@@ -550,15 +550,49 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     private String commonCorrection(String word) {
-        switch (word) {
-            case "vc": return "você";
-            case "pq": return "porque";
-            case "tb": return "também";
-            case "nao": return "não";
-            case "obg": return "obrigado";
-            case "q": return "que";
-            case "eh": return "é";
-            default: return null;
+        switch (language) {
+            case "en-US":
+                switch (word) {
+                    case "teh": return "the";
+                    case "adn": return "and";
+                    case "thier": return "their";
+                    case "becuase": return "because";
+                    case "dont": return "don't";
+                    case "doesnt": return "doesn't";
+                    case "cant": return "can't";
+                    case "wont": return "won't";
+                    default: return null;
+                }
+            case "es-ES":
+                switch (word) {
+                    case "q": return "que";
+                    case "xq": return "porque";
+                    case "dnd": return "donde";
+                    case "tambn": return "también";
+                    case "holaa": return "hola";
+                    case "graciass": return "gracias";
+                    default: return null;
+                }
+            default:
+                switch (word) {
+                    case "vc": return "você";
+                    case "pq": return "porque";
+                    case "tb": return "também";
+                    case "nao": return "não";
+                    case "obg": return "obrigado";
+                    case "eh": return "é";
+                    case "voce": return "você";
+                    case "voces": return "vocês";
+                    case "tambem": return "também";
+                    case "ninguem": return "ninguém";
+                    case "alguem": return "alguém";
+                    case "facil": return "fácil";
+                    case "possivel": return "possível";
+                    case "ultimos": return "últimos";
+                    case "ate": return "até";
+                    case "esta": return "está";
+                    default: return null;
+                }
         }
     }
     private void deletePreviousWord() {
