@@ -125,7 +125,7 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(bottom, ",", .7f, 52, () -> commit(","));
         addButton(bottom, languageBadge(), 4, 52, () -> commit(" "));
         addButton(bottom, ".", .7f, 52, () -> commit("."));
-        addButton(bottom, "↵", 1.1f, 52, this::enter);
+        addButton(bottom, enterLabel(), 1.1f, 52, this::enter);
         root.addView(bottom, new LinearLayout.LayoutParams(-1, 58 + keyboardPrefs.getInt("keyboard_height", 2) * 2));
     }
 
@@ -404,7 +404,7 @@ public class ClubmojiImeService extends InputMethodService {
         int bg = (label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals(languageBadge()) || label.equals("↵")) ? accent : Color.rgb(29,35,44);
         GradientDrawable keyShape = new GradientDrawable();
         keyShape.setColor(bg); keyShape.setCornerRadius(label.equals(languageBadge()) ? 20 : 12);
-        keyShape.setStroke(1, label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals(languageBadge()) || label.equals("↵") ? accent : Color.rgb(48,58,70));
+        keyShape.setStroke(1, label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals(languageBadge()) || label.equals("↵") || label.equals("Ir") || label.equals("⌕") || label.equals("Enviar") || label.equals("OK") || label.equals("Próximo") ? accent : Color.rgb(48,58,70));
         b.setBackground(keyShape);
         b.setElevation(2f);
         b.setMinWidth(0); b.setMinimumWidth(0); b.setMinHeight(0); b.setMinimumHeight(0);
@@ -504,6 +504,19 @@ public class ClubmojiImeService extends InputMethodService {
         }
     }
     private void deleteOne() { InputConnection ic=getCurrentInputConnection(); if(ic!=null) ic.deleteSurroundingText(1,0); }
+    private String enterLabel() {
+        EditorInfo info=getCurrentInputEditorInfo();
+        if(info==null) return "↵";
+        switch(info.imeOptions & EditorInfo.IME_MASK_ACTION) {
+            case EditorInfo.IME_ACTION_GO: return "Ir";
+            case EditorInfo.IME_ACTION_SEARCH: return "⌕";
+            case EditorInfo.IME_ACTION_SEND: return "Enviar";
+            case EditorInfo.IME_ACTION_DONE: return "OK";
+            case EditorInfo.IME_ACTION_NEXT: return "Próximo";
+            default: return "↵";
+        }
+    }
+
     private void enter() {
         InputConnection ic=getCurrentInputConnection(); if(ic==null)return;
         EditorInfo info=getCurrentInputEditorInfo();
