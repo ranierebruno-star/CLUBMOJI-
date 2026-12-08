@@ -2,6 +2,9 @@ package br.com.clubmoji;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.BroadcastReceiver;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -19,6 +22,7 @@ import android.widget.Button;
 import android.widget.PopupMenu;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import androidx.core.content.ContextCompat;
 import java.util.ArrayList;
 import org.json.JSONArray;
 
@@ -29,6 +33,17 @@ public class ClubmojiImeService extends InputMethodService {
     private String language = "pt-BR";
     private int accent = Color.rgb(0, 170, 220);
     private ClipboardManager clipboardManager;
+    private boolean voiceReceiverRegistered = false;
+    private final BroadcastReceiver voiceReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            String spoken = intent.getStringExtra("text");
+            if (spoken != null && !spoken.trim().isEmpty()) {
+                InputConnection ic = getCurrentInputConnection();
+                if (ic != null) ic.commitText(spoken.trim(), 1);
+                render();
+            }
+        }
+    };
     private final ClipboardManager.OnPrimaryClipChangedListener clipboardListener = () -> {
         if (clipboardManager == null || !clipboardManager.hasPrimaryClip()) return;
         ClipData clip = clipboardManager.getPrimaryClip();
@@ -49,6 +64,10 @@ public class ClubmojiImeService extends InputMethodService {
 
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
+        if (!voiceReceiverRegistered) {
+            ContextCompat.registerReceiver(this, voiceReceiver, new IntentFilter("br.com.clubmoji.VOICE_TEXT"), ContextCompat.RECEIVER_NOT_EXPORTED);
+            voiceReceiverRegistered = true;
+        }
         football = false; clipboard = false; emoji = false;
         clipboardManager = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboardManager != null) {
@@ -63,6 +82,7 @@ public class ClubmojiImeService extends InputMethodService {
         if (clipboardManager != null) {
             clipboardManager.removePrimaryClipChangedListener(clipboardListener);
         }
+        if (voiceReceiverRegistered) { unregisterReceiver(voiceReceiver); voiceReceiverRegistered = false; }
         super.onFinishInputView(finishingInput);
     }
 
@@ -184,8 +204,14 @@ public class ClubmojiImeService extends InputMethodService {
         menu.getMenu().add("Copiar").setOnMenuItemClickListener(item -> contextAction(android.R.id.copy));
         menu.getMenu().add("Colar").setOnMenuItemClickListener(item -> contextAction(android.R.id.paste));
         menu.getMenu().add("Recortar").setOnMenuItemClickListener(item -> contextAction(android.R.id.cut));
+        menu.getMenu().add("Ditado por voz").setOnMenuItemClickListener(item -> { launchVoiceInput(); return true; });
         menu.getMenu().add("Ocultar teclado").setOnMenuItemClickListener(item -> { requestHideSelf(0); return true; });
         menu.show();
+    }
+
+    private void launchVoiceInput() {
+        try { Intent intent = new Intent(this, VoiceInputActivity.class); intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(intent); }
+        catch (Exception e) { android.widget.Toast.makeText(this, "Ditado por voz indisponível neste aparelho.", android.widget.Toast.LENGTH_LONG).show(); }
     }
 
     private boolean contextAction(int action) {
