@@ -13,6 +13,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
+import android.widget.PopupMenu;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.ArrayList;
@@ -264,7 +265,34 @@ public class ClubmojiImeService extends InputMethodService {
                 if (ic != null) ic.deleteSurroundingText(100, 0);
                 return true;
             });
+        } else if (label.length() == 1 && Character.isLetter(label.charAt(0))) {
+            b.setOnLongClickListener(v -> {
+                showAccentOptions(b, label);
+                return true;
+            });
         }
+    }
+
+    private void showAccentOptions(View anchor, String key) {
+        char base = Character.toLowerCase(key.charAt(0));
+        String variants;
+        switch (base) {
+            case 'a': variants = upper ? "Á À Â Ã Ä" : "á à â ã ä"; break;
+            case 'e': variants = upper ? "É È Ê Ë" : "é è ê ë"; break;
+            case 'i': variants = upper ? "Í Ì Î Ï" : "í ì î ï"; break;
+            case 'o': variants = upper ? "Ó Ò Ô Õ Ö" : "ó ò ô õ ö"; break;
+            case 'u': variants = upper ? "Ú Ù Ü" : "ú ù ü"; break;
+            case 'c': variants = upper ? "Ç" : "ç"; break;
+            case 'n': variants = upper ? "Ñ" : "ñ"; break;
+            default: return;
+        }
+        PopupMenu popup = new PopupMenu(this, anchor);
+        for (String variant : variants.split(" ")) popup.getMenu().add(variant);
+        popup.setOnMenuItemClickListener(item -> {
+            commit(item.getTitle().toString());
+            return true;
+        });
+        popup.show();
     }
 
     private void commit(String s) {
