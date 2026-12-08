@@ -258,9 +258,23 @@ public class ClubmojiImeService extends InputMethodService {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,height,weight);
         lp.setMargins(2,3,2,3); row.addView(b,lp);
         b.setOnClickListener(v -> action.run());
+        if (label.equals("⌫")) {
+            b.setOnLongClickListener(v -> {
+                InputConnection ic = getCurrentInputConnection();
+                if (ic != null) ic.deleteSurroundingText(100, 0);
+                return true;
+            });
+        }
     }
 
-    private void commit(String s) { InputConnection ic=getCurrentInputConnection(); if(ic!=null) ic.commitText(s,1); }
+    private void commit(String s) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) ic.commitText(s, 1);
+        if (upper && s.length() == 1 && Character.isLetter(s.charAt(0))) {
+            upper = false;
+            render();
+        }
+    }
     private void deleteOne() { InputConnection ic=getCurrentInputConnection(); if(ic!=null) ic.deleteSurroundingText(1,0); }
     private void enter() {
         InputConnection ic=getCurrentInputConnection(); if(ic==null)return;
