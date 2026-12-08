@@ -101,7 +101,7 @@ public class ClubmojiImeService extends InputMethodService {
         if (!symbols) {
             int keyHeight = 52 + keyboardPrefs.getInt("keyboard_height", 2) * 3;
             addKeyRow(upper ? "QWERTYUIOP" : "qwertyuiop", keyHeight);
-            addKeyRow(upper ? "ASDFGHJKL" : "asdfghjkl", keyHeight);
+            addKeyRow(upper ? (language.equals("es-ES") ? "ASDFGHJKLÑ" : "ASDFGHJKL") : (language.equals("es-ES") ? "asdfghjklñ" : "asdfghjkl"), keyHeight);
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER);
             addButton(row, "⇧", 1.15f, 56, () -> { upper = !upper; render(); });
