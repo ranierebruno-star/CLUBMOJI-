@@ -77,7 +77,7 @@ public class ClubmojiImeService extends InputMethodService {
             ContextCompat.registerReceiver(this, voiceReceiver, new IntentFilter("br.com.clubmoji.VOICE_TEXT"), ContextCompat.RECEIVER_NOT_EXPORTED);
             voiceReceiverRegistered = true;
         }
-        football = false; clipboard = false; emoji = false;
+        football = false; clipboard = false; emoji = false; symbols = false; upper = true;
         clipboardManager = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
         if (clipboardManager != null) {
             clipboardManager.removePrimaryClipChangedListener(clipboardListener);
