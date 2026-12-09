@@ -133,13 +133,13 @@ public class ClubmojiImeService extends InputMethodService {
         toolbar.setPadding(2, 2, 2, 2);
         toolbar.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{surfaceBackground, keyBackground}));
         toolbar.setElevation(2f);
-        addButton(toolbar, currentThemeMark(), 1, 42, () -> { football = !football; clipboard = false; emoji = false; render(); });
-        addButton(toolbar, "☺", 1, 42, () -> { emoji = !emoji; football = false; clipboard = false; render(); });
-        addButton(toolbar, "▤", 1, 42, () -> { if (isPasswordField()) { android.widget.Toast.makeText(this, "Área de transferência desativada em campos de senha.", android.widget.Toast.LENGTH_SHORT).show(); return; } clipboard = !clipboard; football = false; emoji = false; render(); });
-        addButton(toolbar, "✦", 1, 42, this::showEditingTools);
-        addButton(toolbar, "🌐", 1, 42, this::showLanguageMenu);
+        addButton(toolbar, currentThemeMark(), 1, heightPx(54), () -> { football = !football; clipboard = false; emoji = false; render(); });
+        addButton(toolbar, "☺", 1, heightPx(54), () -> { emoji = !emoji; football = false; clipboard = false; render(); });
+        addButton(toolbar, "▤", 1, heightPx(54), () -> { if (isPasswordField()) { android.widget.Toast.makeText(this, "Área de transferência desativada em campos de senha.", android.widget.Toast.LENGTH_SHORT).show(); return; } clipboard = !clipboard; football = false; emoji = false; render(); });
+        addButton(toolbar, "✦", 1, heightPx(54), this::showEditingTools);
+        addButton(toolbar, "🌐", 1, heightPx(54), this::showLanguageMenu);
         int heightLevel = Math.max(0, Math.min(8, getSharedPreferences("clubmoji", MODE_PRIVATE).getInt("keyboard_height", 3)));
-        int toolbarHeight = heightPx(46);
+        int toolbarHeight = heightPx(60);
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, toolbarHeight));
 
         if (football) { renderFootball(); applyOneHandLayout(); return; }
@@ -151,7 +151,7 @@ public class ClubmojiImeService extends InputMethodService {
 
         SharedPreferences keyboardPrefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
         if (keyboardPrefs.getBoolean("suggestions", true)) renderSuggestions();
-        if (keyboardPrefs.getBoolean("number_row", false)) addKeyRow("1234567890", heightPx(38));
+        if (keyboardPrefs.getBoolean("number_row", false)) addKeyRow("1234567890", heightPx(54));
         if (!symbols) {
             int keyHeight = heightPx(46);
             addKeyRow(upper ? "QWERTYUIOP" : "qwertyuiop", keyHeight);
@@ -227,13 +227,13 @@ public class ClubmojiImeService extends InputMethodService {
             LinearLayout row=new LinearLayout(this);
             row.setGravity(Gravity.CENTER);
             for(String key:keys) {
-                addButton(row,key,1,heightPx(48),()->{
+                addButton(row,key,1,heightPx(60),()->{
                     if("⌫".equals(key)) deleteOne();
                     else if("+*#".equals(key)) showPhoneSymbols();
                     else commit(key);
                 });
             }
-            root.addView(row,new LinearLayout.LayoutParams(-1,heightPx(52)));
+            root.addView(row,new LinearLayout.LayoutParams(-1,heightPx(64)));
         }
         LinearLayout bottom=new LinearLayout(this);
         bottom.setGravity(Gravity.CENTER);
