@@ -38,6 +38,8 @@ import java.security.MessageDigest;
 public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private LinearLayout pageContent, root;
+    // Retain all loaded crests so adding another symbol preserves earlier inline spans.
+    private final java.util.Map<String, android.graphics.drawable.Drawable> loadedCrests = new java.util.HashMap<>();
     private int accent=Color.rgb(0,190,220), page=0;
     private int bg=0xff070a0f,panel=0xff11161e,panel2=0xff171d27,muted=0xff97a3b2,line=0xff27313f,accent2=0xff148fa8,heroTop=0xff103344,keyBg=0xff1d232c,keyLine=0xff303a46;
     private static final int[][] PALETTES={
@@ -164,14 +166,27 @@ public class MainActivity extends Activity {
         EditText field=new EditText(this);field.setTextColor(Color.WHITE);field.setHintTextColor(muted);field.setHint("Escreva e insira os emojis de clubes aqui");field.setTextSize(18);field.setMinLines(2);field.setPadding(dp(13),dp(14),dp(13),dp(14));field.setBackground(shape(keyBg,14,keyLine));test.addView(field);
         space(test,10);
         LinearLayout clubEmojiRow=row();test.addView(clubEmojiRow);
-        TextView spfc=txt("  SPFC  ",13,Color.WHITE,true);spfc.setGravity(Gravity.CENTER);spfc.setBackground(ripple(0xff21151a,12,0xffc90025));clubEmojiRow.addView(spfc,new LinearLayout.LayoutParams(0,dp(46),1));spfc.setOnClickListener(v->insertClubTextGlyph(field,"spfc"));
-        TextView fla=txt("  FLAMENGO  ",13,Color.WHITE,true);fla.setGravity(Gravity.CENTER);fla.setBackground(ripple(0xff241116,12,0xffdf182d));LinearLayout.LayoutParams flp=new LinearLayout.LayoutParams(0,dp(46),1);flp.leftMargin=dp(8);clubEmojiRow.addView(fla,flp);fla.setOnClickListener(v->insertClubTextGlyph(field,"flamengo"));
-        space(test,8);test.addView(txt("Demonstração de escudos inline dentro do CLUBMOJI. Outros aplicativos só mostrarão os escudos se integrarem o SDK.",11,muted,false));
+        addDemoCrestButton(clubEmojiRow,field,"SÃO PAULO","spfc",0xff21151a,0xffc90025);
+        addDemoCrestButton(clubEmojiRow,field,"FLAMENGO","flamengo",0xff241116,0xffdf182d);
+        space(test,7);
+        LinearLayout secondClubRow=row();test.addView(secondClubRow);
+        addDemoCrestButton(secondClubRow,field,"PALMEIRAS","palmeiras",0xff10251b,0xff168b52);
+        addDemoCrestButton(secondClubRow,field,"BRASIL","brasil",0xff17321e,0xffffd447);
+        space(test,8);test.addView(txt("Teste real do renderizador: os escudos carregados aparecem no meio da frase, alinhados ao texto e sem virar anexos. Este teste vale dentro do CLUBMOJI; outros apps precisam integrar o SDK.",11,muted,false));
         LinearLayout quick=card();quick.addView(txt("Acesso rápido",16,Color.WHITE,true));space(quick,12);LinearLayout qr=row();quick.addView(qr);
         quickAction(qr,"✦","Temas",()->showPage(1));quickAction(qr,"▦","Recursos",()->showPage(2));quickAction(qr,"◉","Proprietário",()->showPage(3));
     }
-    // Clubmoji app-local text glyphs: ReplacementSpan renders vector paths inline with text.
-    // They are not PNGs, stickers, attachments, or standard Unicode emoji.
+    private void addDemoCrestButton(LinearLayout parent,EditText field,String label,String club,int fill,int stroke){
+        TextView button=txt(label,11,Color.WHITE,true);
+        button.setGravity(Gravity.CENTER);
+        button.setBackground(ripple(fill,12,stroke));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(44),1);
+        if(parent.getChildCount()>0)params.leftMargin=dp(7);
+        parent.addView(button,params);
+        button.setOnClickListener(v->insertClubTextGlyph(field,club));
+    }
+    // App-local inline glyphs are drawn by the shared ReplacementSpan renderer.
+    // The original shortcode is retained in the EditText's underlying text.
     private void insertClubTextGlyph(EditText field,String club){
         int start=Math.max(0,field.getSelectionStart());
         android.text.SpannableStringBuilder text=new android.text.SpannableStringBuilder(field.getText());
@@ -189,10 +204,9 @@ public class MainActivity extends Activity {
             final Bitmap loaded=bitmap;
             new Handler(Looper.getMainLooper()).post(() -> {
                 if(loaded!=null){
-                    java.util.Map<String,android.graphics.drawable.Drawable> crests=new java.util.HashMap<>();
-                    crests.put(club,new android.graphics.drawable.BitmapDrawable(getResources(),loaded));
+                    loadedCrests.put(club,new android.graphics.drawable.BitmapDrawable(getResources(),loaded));
                     int selection=Math.max(0,field.getSelectionStart());
-                    android.text.SpannableStringBuilder rendered=br.com.clubmoji.sdk.ClubmojiRenderer.render(field.getText(),crests);
+                    android.text.SpannableStringBuilder rendered=br.com.clubmoji.sdk.ClubmojiRenderer.render(field.getText(),loadedCrests);
                     field.setText(rendered,EditText.BufferType.SPANNABLE);
                     field.setSelection(Math.min(selection,field.length()));
                 } else Toast.makeText(MainActivity.this,"Não foi possível carregar o escudo oficial agora.",Toast.LENGTH_SHORT).show();
