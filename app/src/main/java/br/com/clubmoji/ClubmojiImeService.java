@@ -732,32 +732,38 @@ public class ClubmojiImeService extends InputMethodService {
         // Não exibe palavras aleatórias quando não há correspondência confiável.
         // Uma barra vazia é melhor do que sugestões sem relação com o texto.
         while (matches.size() < 3) matches.add("");
-        suggestionRow = new LinearLayout(this);
-        suggestionRow.setGravity(Gravity.CENTER);
-        suggestionRow.setPadding(dp(2), 0, dp(2), 0);
-        for (String suggestion : matches) {
-            final String chosen = suggestion;
-            TextView choice = new TextView(this);
+        // Reutiliza a barra e os três TextViews: não recria a hierarquia a cada tecla.
+        if (suggestionRow == null || suggestionRow.getParent() != root) {
+            suggestionRow = new LinearLayout(this);
+            suggestionRow.setGravity(Gravity.CENTER);
+            suggestionRow.setPadding(dp(2), 0, dp(2), 0);
+            for (int i = 0; i < 3; i++) {
+                TextView choice = new TextView(this);
+                choice.setTextSize(13);
+                choice.setGravity(Gravity.CENTER);
+                choice.setSingleLine(true);
+                choice.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                choice.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF),
+                    new GradientDrawable() {{ setColor(keyBackground); setCornerRadius(dp(8)); setStroke(dp(1), keyBorder); }}, null));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, heightPx(38), 1f);
+                lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+                suggestionRow.addView(choice, lp);
+            }
+            root.addView(suggestionRow, Math.min(1, root.getChildCount()), new LinearLayout.LayoutParams(-1, heightPx(42)));
+        }
+        for (int i = 0; i < 3; i++) {
+            final String chosen = matches.get(i);
+            TextView choice = (TextView) suggestionRow.getChildAt(i);
             choice.setText(chosen.isEmpty() ? " " : chosen);
             choice.setTextColor(chosen.isEmpty() ? Color.TRANSPARENT : Color.WHITE);
-            choice.setTextSize(13);
-            choice.setGravity(Gravity.CENTER);
-            choice.setSingleLine(true);
-            choice.setEllipsize(android.text.TextUtils.TruncateAt.END);
             choice.setClickable(!chosen.isEmpty());
             choice.setFocusable(!chosen.isEmpty());
-            choice.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF),
-                new GradientDrawable() {{ setColor(keyBackground); setCornerRadius(dp(8)); setStroke(dp(1), keyBorder); }}, null));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, heightPx(38), 1f);
-            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
-            suggestionRow.addView(choice, lp);
-            if (!chosen.isEmpty()) choice.setOnClickListener(v -> {
+            choice.setOnClickListener(chosen.isEmpty() ? null : v -> {
                 InputConnection current = getCurrentInputConnection();
                 if (current == null) return;
                 CharSequence currentBefore = current.getTextBeforeCursor(48, 0);
                 String value = currentBefore == null ? "" : currentBefore.toString();
-                int cursor = value.length();
-                int wordStart = cursor;
+                int cursor = value.length(), wordStart = cursor;
                 while (wordStart > 0 && Character.isLetter(value.charAt(wordStart - 1))) wordStart--;
                 current.deleteSurroundingText(cursor - wordStart, 0);
                 current.commitText(chosen, 1);
@@ -765,15 +771,12 @@ public class ClubmojiImeService extends InputMethodService {
                 refreshSuggestions();
             });
         }
-        root.addView(suggestionRow, Math.min(1, root.getChildCount()), new LinearLayout.LayoutParams(-1, heightPx(42)));
         if (!prefix.isEmpty()) requestSystemSuggestions(prefix);
     }
 
     private void refreshSuggestions() {
         if (root == null || isPasswordField()) return;
         if (!getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("suggestions", true)) return;
-        if (suggestionRow != null && suggestionRow.getParent() == root) root.removeView(suggestionRow);
-        suggestionRow = null;
         renderSuggestions();
     }
 
