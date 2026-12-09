@@ -573,8 +573,7 @@ public class ClubmojiImeService extends InputMethodService {
             for (String candidate : words) {
                 if (candidate.equals(prefix) || matches.contains(candidate)) continue;
                 int distance = editDistance(prefix, candidate);
-                int limit = prefix.length() <= 4 ? 1 : 2;
-                if (distance <= limit) nearby.add(candidate);
+                if (Math.abs(candidate.length() - prefix.length()) <= 1 && distance == 1) nearby.add(candidate);
             }
             nearby.sort((a,b) -> Integer.compare(editDistance(prefix,a), editDistance(prefix,b)));
             for (String candidate : nearby) {
@@ -582,12 +581,8 @@ public class ClubmojiImeService extends InputMethodService {
                 if (matches.size() == 3) break;
             }
         }
-        if (matches.isEmpty() && !prefix.isEmpty()) {
-            for (String candidate : words) {
-                if (!candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
-                if (matches.size() == 3) break;
-            }
-        }
+        // Não exibe palavras aleatórias quando não há correspondência confiável.
+        // Uma barra vazia é melhor do que sugestões sem relação com o texto.
         while (matches.size() < 3) matches.add("");
         suggestionRow = new LinearLayout(this);
         suggestionRow.setGravity(Gravity.CENTER);
@@ -1059,7 +1054,8 @@ public class ClubmojiImeService extends InputMethodService {
                 while (start > 0 && Character.isLetter(typed.charAt(start - 1))) start--;
                 String word = typed.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
                 String correction = !isPasswordField() && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_correct", true) ? commonCorrection(word) : null;
-                if (correction == null && !isPasswordField() && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_correct", true)) correction = bestDictionaryCorrection(word);
+                // Correção automática somente para erros/abreviações explícitos e seguros.
+                // Não troca palavras válidas por aproximação de dicionário.
                 rememberWord(correction != null ? correction : word);
                 if (correction != null) {
                     if (start < typed.length() && Character.isUpperCase(typed.charAt(start))) {
@@ -1130,11 +1126,9 @@ public class ClubmojiImeService extends InputMethodService {
             default:
                 switch (word) {
                     case "vc": return "você";
-                    case "pq": return "porque";
                     case "tb": return "também";
                     case "nao": return "não";
                     case "obg": return "obrigado";
-                    case "eh": return "é";
                     case "voce": return "você";
                     case "voces": return "vocês";
                     case "tambem": return "também";
@@ -1143,13 +1137,10 @@ public class ClubmojiImeService extends InputMethodService {
                     case "facil": return "fácil";
                     case "possivel": return "possível";
                     case "ultimos": return "últimos";
-                    case "ate": return "até";
-                    case "esta": return "está";
                     case "dificil": return "difícil";
                     case "proximo": return "próximo";
                     case "proxima": return "próxima";
                     case "ja": return "já";
-                    case "so": return "só";
                     case "coracao": return "coração";
                     case "informacao": return "informação";
                     case "aplicacao": return "aplicação";
