@@ -994,8 +994,8 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(tabs, "MASCOTES", 1, heightPx(38), () -> { category = "Mascotes"; render(); });
         root.addView(tabs, new LinearLayout.LayoutParams(-1, heightPx(42)));
         TextView sub = new TextView(this);
-        sub.setText(category.equals("Brasil") ? "ESCUDOS DE CLUBES • TOQUE PARA INSERIR"
-            : category.equals("Seleções") ? "EMBLEMAS DE SELEÇÕES • TOQUE PARA INSERIR" : "MASCOTES CLUBMOJI");
+        sub.setText(category.equals("Brasil") ? "SÍMBOLOS CLUBMOJI • TOQUE PARA INSERIR NO TEXTO"
+            : category.equals("Seleções") ? "SÍMBOLOS DE SELEÇÕES • TOQUE PARA INSERIR NO TEXTO" : "MASCOTES CLUBMOJI");
         sub.setTextColor(accent);
         sub.setTextSize(10);
         sub.setTypeface(null, Typeface.BOLD);
@@ -1010,7 +1010,7 @@ public class ClubmojiImeService extends InputMethodService {
             addClubCard(clubs, "palmeiras", "PALMEIRAS", "SEP");
             root.addView(clubs, new LinearLayout.LayoutParams(-1, heightPx(104)));
             TextView hint = new TextView(this);
-            hint.setText("Escudos compactos • imagem inline, não pacote de figurinhas");
+            hint.setText("Símbolos Unicode compactos • entram na linha do texto, sem anexar imagem");
             hint.setTextColor(Color.LTGRAY);
             hint.setTextSize(10);
             hint.setGravity(Gravity.CENTER);
@@ -1037,7 +1037,7 @@ public class ClubmojiImeService extends InputMethodService {
             root.addView(info, new LinearLayout.LayoutParams(-1, heightPx(100)));
         }
         TextView status = new TextView(this);
-        status.setText("INSERÇÃO INLINE • COMPATIBILIDADE DEPENDE DO APLICATIVO");
+        status.setText("INSERÇÃO COMO TEXTO UNICODE • SEM ANEXO DE IMAGEM");
         status.setTextColor(accentSecondary);
         status.setTextSize(8);
         status.setGravity(Gravity.CENTER);
@@ -1046,6 +1046,17 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(back, "ABC  Voltar ao teclado", 1, heightPx(42), () -> { football = false; render(); });
         root.addView(back);
         applyKeyboardWidth();
+    }
+
+    private String clubmojiText(String id) {
+        // Símbolos Unicode de texto: entram na mesma linha da mensagem, sem anexar imagem.
+        switch (id) {
+            case "spfc": return "⚪🔴⚫SPFC";
+            case "flamengo": return "🔴⚫CRF";
+            case "palmeiras": return "🟢⚪SEP";
+            case "brasil": return "🟡🟢🇧🇷";
+            default: return "⚽";
+        }
     }
 
     private void addClubCard(LinearLayout parent, String id, String name, String shortName) {
@@ -1058,12 +1069,14 @@ public class ClubmojiImeService extends InputMethodService {
         itemParams.setMargins(dp(5), dp(2), dp(5), dp(2));
         parent.addView(item, itemParams);
 
-        ImageView image = new ImageView(this);
-        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        image.setContentDescription("Emoji do escudo de " + name);
-        LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(dp(42), dp(48));
-        imageParams.gravity = Gravity.CENTER;
-        item.addView(image, imageParams);
+        TextView symbol = new TextView(this);
+        symbol.setText(clubmojiText(id));
+        symbol.setTextColor(Color.WHITE);
+        symbol.setTextSize(id.equals("brasil") ? 25 : 19);
+        symbol.setGravity(Gravity.CENTER);
+        symbol.setIncludeFontPadding(false);
+        symbol.setSingleLine(true);
+        item.addView(symbol, new LinearLayout.LayoutParams(-1, heightPx(52)));
 
         TextView title = new TextView(this);
         title.setText(shortName);
@@ -1074,52 +1087,25 @@ public class ClubmojiImeService extends InputMethodService {
         item.addView(title, new LinearLayout.LayoutParams(-1, heightPx(18)));
 
         TextView state = new TextView(this);
-        state.setText("…");
+        state.setText("TOQUE PARA INSERIR");
         state.setTextColor(accentSecondary);
-        state.setTextSize(8);
+        state.setTextSize(7);
         state.setGravity(Gravity.CENTER);
         item.addView(state, new LinearLayout.LayoutParams(-1, heightPx(14)));
-
-        Uri uri = Uri.parse("content://br.com.clubmoji.crestprovider/" + id + ".png");
-        new Thread(() -> {
-            android.graphics.Bitmap bitmap = null;
-            String error = null;
-            try (InputStream stream = getContentResolver().openInputStream(uri)) {
-                if (stream != null) bitmap = BitmapFactory.decodeStream(stream);
-                if (bitmap == null) error = "INDISPONÍVEL";
-            } catch (Exception e) {
-                error = "SEM REDE";
-            }
-            final android.graphics.Bitmap result = bitmap;
-            final String failure = error;
-            image.post(() -> {
-                if (result != null) {
-                    image.setImageBitmap(result);
-                    state.setText("TOQUE");
-                    item.setOnClickListener(v -> insertClubCrest(id, name));
-                } else {
-                    state.setText(failure == null ? "INDISPONÍVEL" : failure);
-                }
-            });
-        }, "clubmoji-crest-" + id).start();
+        item.setOnClickListener(v -> insertClubCrest(id, name));
+        item.setContentDescription("Inserir símbolo de texto de " + name);
     }
 
     private void insertClubCrest(String id, String name) {
-        if (android.os.Build.VERSION.SDK_INT < 25) {
-            android.widget.Toast.makeText(this, "Este Android não oferece inserção de imagem pelo teclado.", android.widget.Toast.LENGTH_LONG).show();
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) {
+            android.widget.Toast.makeText(this, "Abra um campo de texto para inserir o símbolo.", android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
-        InputConnection ic = getCurrentInputConnection();
-        if (ic == null) return;
-        try {
-            Uri uri = Uri.parse("content://br.com.clubmoji.crestprovider/" + id + ".png");
-            android.content.ClipDescription description = new android.content.ClipDescription("CLUBMOJI • " + name, new String[]{"image/png"});
-            android.view.inputmethod.InputContentInfo info = new android.view.inputmethod.InputContentInfo(uri, description, null);
-            boolean accepted = ic.commitContent(info, InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
-            if (!accepted) android.widget.Toast.makeText(this, "Este campo ou aplicativo não aceita imagens enviadas pelo teclado. Teste no campo de demonstração do CLUBMOJI.", android.widget.Toast.LENGTH_LONG).show();
-        } catch (Exception e) {
-            android.widget.Toast.makeText(this, "Não foi possível inserir o escudo neste campo.", android.widget.Toast.LENGTH_LONG).show();
-        }
+        // commitText envia caracteres Unicode normais: não cria anexo, figurinha ou imagem.
+        ic.commitText(clubmojiText(id), 1);
+        android.widget.Toast.makeText(this, "Símbolo " + name + " inserido como texto.", android.widget.Toast.LENGTH_SHORT).show();
+        render();
     }
 
     private class SpfcCrestView extends View {
