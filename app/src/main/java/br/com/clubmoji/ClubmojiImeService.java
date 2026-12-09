@@ -73,6 +73,7 @@ public class ClubmojiImeService extends InputMethodService {
     private String cachedLearnedRaw = null;
     private final ArrayList<String> cachedLearnedWords = new ArrayList<>();
     private final java.util.HashMap<String, String> normalizedSuggestionCache = new java.util.HashMap<>();
+    private final java.util.HashMap<String, String> correctionCache = new java.util.HashMap<>();
     private int lastSelectionStart = -1, lastSelectionEnd = -1;
     private LinearLayout root;
     private LinearLayout suggestionRow;
@@ -320,7 +321,7 @@ public class ClubmojiImeService extends InputMethodService {
             pendingSuggestionRefresh = null;
             renderSuggestions();
         };
-        suggestionHandler.postDelayed(pendingSuggestionRefresh, 20);
+        suggestionHandler.postDelayed(pendingSuggestionRefresh, 55);
     }
 
     @Override public void onFinishInputView(boolean finishingInput) {
@@ -815,7 +816,14 @@ public class ClubmojiImeService extends InputMethodService {
         // Fallback local quando o corretor de texto do Android não está disponível.
         // Só oferece uma correção se houver uma única palavra claramente próxima no dicionário.
         if (matches.isEmpty() && normalizedPrefix.length() >= 4) {
-            String fallback = bestDictionaryCorrection(normalizedPrefix);
+            String fallback;
+            if (correctionCache.containsKey(normalizedPrefix)) {
+                fallback = correctionCache.get(normalizedPrefix);
+            } else {
+                fallback = bestDictionaryCorrection(normalizedPrefix);
+                if (correctionCache.size() > 256) correctionCache.clear();
+                correctionCache.put(normalizedPrefix, fallback);
+            }
             if (fallback != null && !fallback.equalsIgnoreCase(prefix)) matches.add(fallback);
         }
         while (matches.size() < 3) matches.add("");
@@ -865,7 +873,7 @@ public class ClubmojiImeService extends InputMethodService {
             pendingSuggestionRefresh = null;
             renderSuggestions();
         };
-        suggestionHandler.postDelayed(pendingSuggestionRefresh, 20);
+        suggestionHandler.postDelayed(pendingSuggestionRefresh, 55);
     }
 
     private void cancelAutomaticWordSeparator() { /* Espaçamento automático por tempo foi desativado permanentemente. */ }
