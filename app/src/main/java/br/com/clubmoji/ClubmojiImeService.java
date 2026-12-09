@@ -499,7 +499,7 @@ public class ClubmojiImeService extends InputMethodService {
 
     private void renderFootball() {
         TextView heading = new TextView(this);
-        heading.setText("CLUBMOJI  •  ESCUDOS EMOJI");
+        heading.setText("CLUBMOJI  •  EMOJIS DE CLUBES");
         heading.setTextColor(Color.WHITE);
         heading.setTypeface(null, Typeface.BOLD);
         heading.setGravity(Gravity.CENTER);
@@ -511,42 +511,43 @@ public class ClubmojiImeService extends InputMethodService {
         root.addView(tabs, new LinearLayout.LayoutParams(-1, heightPx(42)));
 
         TextView sub = new TextView(this);
-        sub.setText(category.equals("Brasil") ? "CLUBES BRASILEIROS" : "CLUBES INTERNACIONAIS");
+        sub.setText(category.equals("Brasil") ? "TOQUE EM UM ESCUDO PARA INSERIR" : "CLUBES INTERNACIONAIS");
         sub.setTextColor(accent);
         sub.setTextSize(10);
         sub.setTypeface(null, Typeface.BOLD);
         sub.setGravity(Gravity.CENTER);
-        root.addView(sub, new LinearLayout.LayoutParams(-1, heightPx(28)));
+        root.addView(sub, new LinearLayout.LayoutParams(-1, heightPx(30)));
 
         if (category.equals("Brasil")) {
             LinearLayout clubs = new LinearLayout(this);
             clubs.setGravity(Gravity.CENTER);
+            clubs.setPadding(dp(10), dp(4), dp(10), dp(4));
             addClubCard(clubs, "spfc", "SÃO PAULO FC", "SPFC");
             addClubCard(clubs, "flamengo", "FLAMENGO", "CRF");
-            root.addView(clubs, new LinearLayout.LayoutParams(-1, heightPx(152)));
+            root.addView(clubs, new LinearLayout.LayoutParams(-1, heightPx(94)));
             TextView hint = new TextView(this);
-            hint.setText("Os escudos oficiais são carregados e guardados no aparelho na primeira utilização. É necessária conexão com a internet.");
+            hint.setText("Escudos em tamanho de emoji • sem moldura de figurinha");
             hint.setTextColor(Color.LTGRAY);
             hint.setTextSize(10);
             hint.setGravity(Gravity.CENTER);
-            hint.setPadding(dp(12), dp(5), dp(12), dp(5));
-            root.addView(hint, new LinearLayout.LayoutParams(-1, heightPx(44)));
+            hint.setPadding(dp(8), dp(2), dp(8), dp(2));
+            root.addView(hint, new LinearLayout.LayoutParams(-1, heightPx(28)));
         } else {
             TextView empty = new TextView(this);
-            empty.setText("O catálogo internacional será incluído nas próximas etapas. Nenhum escudo genérico será apresentado como oficial.");
+            empty.setText("Novos escudos serão adicionados ao catálogo. Não exibiremos símbolos genéricos como se fossem escudos oficiais.");
             empty.setTextColor(Color.LTGRAY);
             empty.setTextSize(11);
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(dp(18), dp(12), dp(18), dp(12));
-            root.addView(empty, new LinearLayout.LayoutParams(-1, heightPx(112)));
+            root.addView(empty, new LinearLayout.LayoutParams(-1, heightPx(90)));
         }
 
         TextView status = new TextView(this);
-        status.setText("2 ESCUDOS BRASILEIROS • INSERÇÃO DE IMAGEM");
+        status.setText("ESCUDOS COMPACTOS • INSERÇÃO INLINE EM APPS COMPATÍVEIS");
         status.setTextColor(accentSecondary);
-        status.setTextSize(9);
+        status.setTextSize(8);
         status.setGravity(Gravity.CENTER);
-        root.addView(status, new LinearLayout.LayoutParams(-1, heightPx(26)));
+        root.addView(status, new LinearLayout.LayoutParams(-1, heightPx(24)));
 
         LinearLayout back = new LinearLayout(this);
         addButton(back, "ABC  Voltar ao teclado", 1, heightPx(42), () -> { football = false; render(); });
@@ -555,36 +556,36 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     private void addClubCard(LinearLayout parent, String id, String name, String shortName) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setGravity(Gravity.CENTER);
-        card.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF),
-            new GradientDrawable() {{ setColor(keyBackground); setCornerRadius(dp(16)); setStroke(dp(1), keyBorder); }}, null));
-        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(0, -1, 1f);
-        cardParams.setMargins(dp(5), dp(4), dp(5), dp(4));
-        parent.addView(card, cardParams);
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        item.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF),
+            new GradientDrawable() {{ setColor(keyBackground); setCornerRadius(dp(12)); setStroke(dp(1), keyBorder); }}, null));
+        LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(0, -1, 1f);
+        itemParams.setMargins(dp(5), dp(2), dp(5), dp(2));
+        parent.addView(item, itemParams);
 
         ImageView image = new ImageView(this);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        image.setContentDescription("Escudo oficial de " + name);
-        LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(heightPx(86), heightPx(92));
+        image.setContentDescription("Emoji do escudo de " + name);
+        LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(dp(42), dp(48));
         imageParams.gravity = Gravity.CENTER;
-        card.addView(image, imageParams);
+        item.addView(image, imageParams);
 
         TextView title = new TextView(this);
-        title.setText(name);
+        title.setText(shortName);
         title.setTextColor(Color.WHITE);
-        title.setTextSize(10);
+        title.setTextSize(9);
         title.setTypeface(null, Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
-        card.addView(title, new LinearLayout.LayoutParams(-1, heightPx(22)));
+        item.addView(title, new LinearLayout.LayoutParams(-1, heightPx(18)));
 
         TextView state = new TextView(this);
-        state.setText("CARREGANDO ESCUDO…");
+        state.setText("…");
         state.setTextColor(accentSecondary);
         state.setTextSize(8);
         state.setGravity(Gravity.CENTER);
-        card.addView(state, new LinearLayout.LayoutParams(-1, heightPx(18)));
+        item.addView(state, new LinearLayout.LayoutParams(-1, heightPx(14)));
 
         Uri uri = Uri.parse("content://br.com.clubmoji.crestprovider/" + id + ".png");
         new Thread(() -> {
@@ -592,20 +593,19 @@ public class ClubmojiImeService extends InputMethodService {
             String error = null;
             try (InputStream stream = getContentResolver().openInputStream(uri)) {
                 if (stream != null) bitmap = BitmapFactory.decodeStream(stream);
-                if (bitmap == null) error = "ESCUDO INDISPONÍVEL";
+                if (bitmap == null) error = "INDISPONÍVEL";
             } catch (Exception e) {
-                error = "VERIFIQUE A INTERNET";
+                error = "SEM REDE";
             }
             final android.graphics.Bitmap result = bitmap;
             final String failure = error;
             image.post(() -> {
                 if (result != null) {
                     image.setImageBitmap(result);
-                    state.setText("TOQUE PARA INSERIR");
-                    image.setOnClickListener(v -> insertClubCrest(id, name));
-                    card.setOnClickListener(v -> insertClubCrest(id, name));
+                    state.setText("TOQUE");
+                    item.setOnClickListener(v -> insertClubCrest(id, name));
                 } else {
-                    state.setText(failure == null ? "ESCUDO INDISPONÍVEL" : failure);
+                    state.setText(failure == null ? "INDISPONÍVEL" : failure);
                 }
             });
         }, "clubmoji-crest-" + id).start();
