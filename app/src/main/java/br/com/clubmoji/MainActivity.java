@@ -44,8 +44,8 @@ public class MainActivity extends Activity {
     private RippleDrawable ripple(int fill,int radius,int stroke){return new RippleDrawable(ColorStateList.valueOf(0x35ffffff),shape(fill,radius,stroke),null);}
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
     private TextView txt(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setIncludeFontPadding(false);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
-    private LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);return l;}
-    private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
+    private LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
+    private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     private void space(LinearLayout p,int h){View v=new View(this);p.addView(v,new LinearLayout.LayoutParams(1,dp(h)));}
     private void pad(View v,int l,int t,int r,int b){v.setPadding(dp(l),dp(t),dp(r),dp(b));}
     private void applyPalette(){
