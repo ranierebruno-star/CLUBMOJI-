@@ -1218,12 +1218,27 @@ public class ClubmojiImeService extends InputMethodService {
             if (after == null || after.length() == 0 || !Character.isWhitespace(after.charAt(0))) ic.commitText(s + " ", 1);
             else ic.commitText(s, 1);
         } else { ic.commitText(s, 1); }
+        // Ao concluir "tudo bem" em uma saudação, inserir o ponto de interrogação imediatamente.
+        if (s.length() == 1 && Character.isLetter(s.charAt(0)) && shouldAutoQuestionNow(ic)) {
+            ic.commitText("?", 1);
+            upper = true;
+            render();
+            return;
+        }
         // A correção automática fica restrita ao dicionário seguro; sugestões do sistema são manuais.
         boolean caseChanged = false;
         if (upper && s.length() == 1 && Character.isLetter(s.charAt(0))) { upper = false; caseChanged = true; }
         if (".".equals(s) || "!".equals(s) || "?".equals(s)) { upper = true; caseChanged = true; }
         // Não inserir espaços por temporizador: isso interrompe palavras e altera o cursor.
         if (caseChanged) render(); else refreshSuggestions();
+    }
+
+    private boolean shouldAutoQuestionNow(InputConnection ic) {
+        if (ic == null || !"pt-BR".equals(language)) return false;
+        CharSequence before = ic.getTextBeforeCursor(100, 0);
+        if (before == null) return false;
+        String text = before.toString().trim().toLowerCase(java.util.Locale.forLanguageTag(language));
+        return text.matches("(?s).*(?:^|[.!?]\\s*)(?:olá[, ]*)?(?:pessoal[, ]*)?tudo bem$");
     }
 
     private boolean shouldAutoQuestion(InputConnection ic) {
