@@ -7,6 +7,12 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import java.io.InputStream;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -153,34 +159,40 @@ public class MainActivity extends Activity {
         int start=Math.max(0,field.getSelectionStart());
         android.text.SpannableStringBuilder text=new android.text.SpannableStringBuilder(field.getText());
         String token="\uFFFC";
+        ClubTextGlyphSpan span=new ClubTextGlyphSpan(club,dp(26));
         text.insert(start,token);
-        text.setSpan(new ClubTextGlyphSpan(club,dp(26)),start,start+1,Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(span,start,start+1,Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
         field.setText(text);
         field.setSelection(Math.min(start+1,field.length()));
+        // Load the club's original SVG through the app's provider, then paint it inline as a text glyph.
+        new Thread(() -> {
+            Bitmap bitmap=null;
+            try {
+                Uri uri=Uri.parse("content://br.com.clubmoji.crestprovider/"+club+".png");
+                try(InputStream in=getContentResolver().openInputStream(uri)){if(in!=null)bitmap=BitmapFactory.decodeStream(in);}
+            } catch(Exception ignored) {}
+            final Bitmap loaded=bitmap;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if(loaded!=null){span.setBitmap(loaded);field.invalidate();}
+                else Toast.makeText(MainActivity.this,"Não foi possível carregar o escudo oficial agora.",Toast.LENGTH_SHORT).show();
+            });
+        }).start();
     }
     private final class ClubTextGlyphSpan extends ReplacementSpan{
-        private final String club; private final int size;
+        private final String club; private final int size; private Bitmap bitmap;
         ClubTextGlyphSpan(String club,int size){this.club=club;this.size=size;}
+        void setBitmap(Bitmap value){bitmap=value;}
         @Override public int getSize(Paint paint,CharSequence text,int start,int end,Paint.FontMetricsInt fm){
             if(fm!=null){fm.ascent=Math.min(fm.ascent,-size);fm.descent=Math.max(fm.descent,size/5);fm.top=Math.min(fm.top,fm.ascent);fm.bottom=Math.max(fm.bottom,fm.descent);}
             return size+dp(4);
         }
         @Override public void draw(Canvas canvas,CharSequence text,int start,int end,float x,int top,int y,int bottom,Paint paint){
+            if(bitmap==null)return;
             int save=canvas.save();
-            float h=size; canvas.translate(x,y-h*0.82f); canvas.scale(h/512f,h/512f);
-            if("spfc".equals(club)){SpfcCrestArt.draw(canvas,512,512);}
-            else drawFlamengoGlyph(canvas);
+            float h=size; canvas.translate(x,y-h*0.82f);
+            Paint imagePaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+            canvas.drawBitmap(bitmap,null,new RectF(0,0,h,h),imagePaint);
             canvas.restoreToCount(save);
-        }
-        private void drawFlamengoGlyph(Canvas c){
-            Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);Path shield=new Path();
-            shield.moveTo(55,30);shield.lineTo(457,30);shield.lineTo(457,285);shield.lineTo(256,482);shield.lineTo(55,285);shield.close();
-            p.setColor(Color.BLACK);c.drawPath(shield,p);
-            Path inner=new Path();inner.moveTo(78,54);inner.lineTo(434,54);inner.lineTo(434,276);inner.lineTo(256,449);inner.lineTo(78,276);inner.close();
-            p.setColor(0xffdf1830);c.drawPath(inner,p);
-            p.setColor(Color.BLACK);p.setStrokeWidth(72);p.setStyle(Paint.Style.STROKE);c.drawLine(170,60,170,350,p);c.drawLine(342,60,342,350,p);p.setStyle(Paint.Style.FILL);
-            p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("serif",Typeface.BOLD));p.setTextSize(205);c.drawText("CRF",256,300,p);
-            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(12);p.setColor(Color.WHITE);c.drawPath(shield,p);
         }
     }
     private void step(LinearLayout box,String n,String title,String detail,Runnable r){LinearLayout lineRow=row();lineRow.setBackground(ripple(0xff17232d,14,0));lineRow.setMinimumHeight(dp(52));lineRow.setPadding(dp(5),dp(5),dp(5),dp(5));TextView num=txt(n,12,accent,true);num.setGravity(Gravity.CENTER);num.setBackground(shape(0xff102631,10,0));lineRow.addView(num,new LinearLayout.LayoutParams(dp(34),dp(34)));LinearLayout words=col();pad(words,11,0,0,0);words.addView(txt(title,13,Color.WHITE,true));space(words,4);words.addView(txt(detail,11,muted,false));lineRow.addView(words,new LinearLayout.LayoutParams(0,-2,1));TextView go=txt("ABRIR  ›",10,accent,true);lineRow.addView(go);lineRow.setOnClickListener(v->r.run());box.addView(lineRow);space(box,12);}
