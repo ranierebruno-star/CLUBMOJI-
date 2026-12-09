@@ -68,6 +68,7 @@ public class ClubmojiImeService extends InputMethodService {
     private int spellRequestSequence = 0;
     private int pendingBoundarySequence = -1;
     private String pendingBoundaryWord = null;
+    private String pendingBoundaryContext = null;
     private Runnable pendingSuggestionRefresh;
     private Runnable pendingSystemSpellRequest;
     private String cachedLearnedRaw = null;
@@ -168,17 +169,22 @@ public class ClubmojiImeService extends InputMethodService {
                     // Palavras válidas (ex.: "saiu", "corrigiu") permanecem intactas.
                     boolean isBoundaryCheck = info.getSequence() == pendingBoundarySequence;
                     String boundaryOriginal = isBoundaryCheck ? pendingBoundaryWord : null;
+                    String boundaryContext = isBoundaryCheck ? pendingBoundaryContext : null;
                     if (isBoundaryCheck) {
                         pendingBoundarySequence = -1;
                         pendingBoundaryWord = null;
+                        pendingBoundaryContext = null;
                         int attributes = info.getSuggestionsAttributes();
                         boolean inDictionary = (attributes & SuggestionsInfo.RESULT_ATTR_IN_THE_DICTIONARY) != 0;
-                        if (!inDictionary && info.getSuggestionsCount() > 0) {
+                        boolean looksLikeTypo = (attributes & SuggestionsInfo.RESULT_ATTR_LOOKS_LIKE_TYPO) != 0;
+                        // Só corrige automaticamente quando o corretor identifica um provável erro.
+                        if (!inDictionary && looksLikeTypo && info.getSuggestionsCount() > 0) {
                             String candidate = info.getSuggestionAt(0);
                             if (candidate != null && !candidate.trim().isEmpty()
                                     && !candidate.equalsIgnoreCase(boundaryOriginal)) {
                                 final String original = boundaryOriginal;
-                                suggestionHandler.postDelayed(() -> applyBoundarySpellCorrection(original, candidate), 60);
+                                final String expectedContext = boundaryContext;
+                                suggestionHandler.postDelayed(() -> applyBoundarySpellCorrection(original, candidate, expectedContext), 60);
                             }
                         }
                         return;
@@ -199,32 +205,42 @@ public class ClubmojiImeService extends InputMethodService {
     private void requestBoundarySpellCheck(String word) {
         if (spellCheckerSession == null || word == null || word.length() < 2 || isPasswordField()) return;
         pendingBoundaryWord = word;
+        InputConnection current = getCurrentInputConnection();
+        CharSequence context = current == null ? null : current.getTextBeforeCursor(96, 0);
+        pendingBoundaryContext = context == null ? null : context.toString();
         int sequence = ++spellRequestSequence;
         pendingBoundarySequence = sequence;
         try { spellCheckerSession.getSuggestions(new TextInfo(word, 0, sequence), 5); }
-        catch (Exception ignored) { pendingBoundarySequence = -1; pendingBoundaryWord = null; }
+        catch (Exception ignored) { pendingBoundarySequence = -1; pendingBoundaryWord = null; pendingBoundaryContext = null; }
     }
 
-    private void applyBoundarySpellCorrection(String original, String candidate) {
+    private void applyBoundarySpellCorrection(String original, String candidate, String expectedContext) {
         if (isPasswordField() || original == null || candidate == null) return;
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         CharSequence before = ic.getTextBeforeCursor(64, 0);
         if (before == null) return;
         String value = before.toString();
+        if (expectedContext == null || !value.endsWith(expectedContext)) return;
         int end = value.length();
         while (end > 0 && Character.isWhitespace(value.charAt(end - 1))) end--;
         int wordEnd = end;
         if (wordEnd > 0 && ",.;:!?".indexOf(value.charAt(wordEnd - 1)) >= 0) wordEnd--;
         int wordStart = wordEnd;
-        while (wordStart > 0 && Character.isLetter(value.charAt(wordStart - 1))) wordStart--;
+        while (wordStart > 0 && (Character.isLetter(value.charAt(wordStart - 1))
+                || Character.getType(value.charAt(wordStart - 1)) == Character.NON_SPACING_MARK)) wordStart--;
         if (!value.substring(wordStart, wordEnd).equalsIgnoreCase(original)) return;
         if (wordStart > 0 && Character.isLetter(value.charAt(wordStart - 1))) return;
         String replacement = candidate;
         if (Character.isUpperCase(value.charAt(wordStart))) replacement = replacement.substring(0,1).toUpperCase(java.util.Locale.forLanguageTag(language)) + replacement.substring(1);
-        ic.deleteSurroundingText(wordEnd - wordStart, 0);
-        ic.commitText(replacement, 1);
-        rememberWord(replacement);
+        try {
+            ic.beginBatchEdit();
+            ic.deleteSurroundingText(wordEnd - wordStart, 0);
+            ic.commitText(replacement, 1);
+            rememberWord(replacement);
+        } finally {
+            try { ic.endBatchEdit(); } catch (Exception ignored) { }
+        }
     }
 
     private void requestSystemSuggestions(String word) {
