@@ -1010,7 +1010,7 @@ public class ClubmojiImeService extends InputMethodService {
             addClubCard(clubs, "palmeiras", "PALMEIRAS", "SEP");
             root.addView(clubs, new LinearLayout.LayoutParams(-1, heightPx(104)));
             TextView hint = new TextView(this);
-            hint.setText("GLIFOS CLUBMOJI • caractere único de teste (PUA)");
+            hint.setText("ESCUDOS EM PRÉVIA • toque para inserir o caractere CLUBMOJI");
             hint.setTextColor(Color.LTGRAY);
             hint.setTextSize(10);
             hint.setGravity(Gravity.CENTER);
@@ -1022,7 +1022,7 @@ public class ClubmojiImeService extends InputMethodService {
             addClubCard(teams, "brasil", "SELEÇÃO BRASILEIRA", "BRASIL");
             root.addView(teams, new LinearLayout.LayoutParams(-1, heightPx(112)));
             TextView hint = new TextView(this);
-            hint.setText("GLIFO CLUBMOJI • caractere único de teste (PUA)");
+            hint.setText("ESCUDO EM PRÉVIA • toque para inserir o caractere CLUBMOJI");
             hint.setTextColor(Color.LTGRAY);
             hint.setTextSize(10);
             hint.setGravity(Gravity.CENTER);
@@ -1037,7 +1037,7 @@ public class ClubmojiImeService extends InputMethodService {
             root.addView(info, new LinearLayout.LayoutParams(-1, heightPx(100)));
         }
         TextView status = new TextView(this);
-        status.setText("TESTE DE CARACTERE PRÓPRIO • PUA U+E000–U+E003");
+        status.setText("CARACTERE PUA • o app de destino precisa da fonte CLUBMOJI para mostrar o escudo");
         status.setTextColor(accentSecondary);
         status.setTextSize(8);
         status.setGravity(Gravity.CENTER);
@@ -1053,10 +1053,10 @@ public class ClubmojiImeService extends InputMethodService {
         switch (id) {
             // Private Use Area: um único caractere por clube. A renderização fora do CLUBMOJI
             // depende de o aplicativo receptor possuir uma fonte com estes glifos.
-            case "spfc": return "\\uE000";
-            case "flamengo": return "\\uE001";
-            case "palmeiras": return "\\uE002";
-            case "brasil": return "\\uE003";
+            case "spfc": return "\uE000";
+            case "flamengo": return "\uE001";
+            case "palmeiras": return "\uE002";
+            case "brasil": return "\uE003";
             default: return "⚽";
         }
     }
@@ -1071,14 +1071,22 @@ public class ClubmojiImeService extends InputMethodService {
         itemParams.setMargins(dp(5), dp(2), dp(5), dp(2));
         parent.addView(item, itemParams);
 
-        TextView symbol = new TextView(this);
-        symbol.setText(clubmojiText(id));
-        symbol.setTextColor(Color.WHITE);
-        symbol.setTextSize(id.equals("brasil") ? 25 : 19);
-        symbol.setGravity(Gravity.CENTER);
-        symbol.setIncludeFontPadding(false);
-        symbol.setSingleLine(true);
-        item.addView(symbol, new LinearLayout.LayoutParams(-1, heightPx(52)));
+        ImageView symbol = new ImageView(this);
+        symbol.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        symbol.setContentDescription("Escudo de " + name);
+        item.addView(symbol, new LinearLayout.LayoutParams(dp(48), heightPx(52)));
+        Uri crestUri = Uri.parse("content://br.com.clubmoji.crestprovider/" + id + ".png");
+        new Thread(() -> {
+            android.graphics.Bitmap bitmap = null;
+            try (InputStream stream = getContentResolver().openInputStream(crestUri)) {
+                if (stream != null) bitmap = BitmapFactory.decodeStream(stream);
+            } catch (Exception ignored) { }
+            final android.graphics.Bitmap crest = bitmap;
+            symbol.post(() -> {
+                if (crest != null) symbol.setImageBitmap(crest);
+                else symbol.setImageResource(android.R.drawable.ic_menu_gallery);
+            });
+        }, "clubmoji-card-" + id).start();
 
         TextView title = new TextView(this);
         title.setText(shortName);
@@ -1095,7 +1103,7 @@ public class ClubmojiImeService extends InputMethodService {
         state.setGravity(Gravity.CENTER);
         item.addView(state, new LinearLayout.LayoutParams(-1, heightPx(14)));
         item.setOnClickListener(v -> insertClubCrest(id, name));
-        item.setContentDescription("Inserir símbolo de texto de " + name);
+        item.setContentDescription("Inserir caractere CLUBMOJI de " + name);
     }
 
     private void insertClubCrest(String id, String name) {
@@ -1106,7 +1114,7 @@ public class ClubmojiImeService extends InputMethodService {
         }
         // commitText envia caracteres Unicode normais: não cria anexo, figurinha ou imagem.
         ic.commitText(clubmojiText(id), 1);
-        android.widget.Toast.makeText(this, "Caractere CLUBMOJI de " + name + " inserido. A exibição depende da fonte no aplicativo de destino.", android.widget.Toast.LENGTH_LONG).show();
+        android.widget.Toast.makeText(this, "Caractere de " + name + " inserido. Para exibir o escudo fora do teclado, o app precisa reconhecer a fonte CLUBMOJI.", android.widget.Toast.LENGTH_LONG).show();
         render();
     }
 
