@@ -413,7 +413,7 @@ public class ClubmojiImeService extends InputMethodService {
                 render();
             });
         }
-        root.addView(row, Math.min(1, root.getChildCount()), new LinearLayout.LayoutParams(-1, 40));
+        root.addView(row, Math.min(1, root.getChildCount()), new LinearLayout.LayoutParams(-1, heightPx(40)));
     }
 
     private void renderClipboard() {
