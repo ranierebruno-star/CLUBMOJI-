@@ -714,7 +714,7 @@ public class ClubmojiImeService extends InputMethodService {
             String normalizedCandidate = Normalizer.normalize(candidate, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
             boolean prefixMatch = normalizedPrefix.isEmpty() || normalizedCandidate.startsWith(normalizedPrefix);
             boolean nearMatch = normalizedPrefix.length() >= 4 && Math.abs(normalizedCandidate.length() - normalizedPrefix.length()) <= 1 && editDistance(normalizedPrefix, normalizedCandidate) <= 1;
-            if ((prefixMatch || nearMatch) && !normalizedCandidate.equals(normalizedPrefix) && !matches.contains(candidate)) matches.add(candidate);
+            if ((prefixMatch || nearMatch) && !candidate.equalsIgnoreCase(prefix) && !matches.contains(candidate)) matches.add(candidate);
             if (matches.size() == 3) break;
         }
         // Não sugerir palavras apenas parecidas: o corretor do sistema fornece alternativas ortográficas.
