@@ -675,20 +675,7 @@ public class ClubmojiImeService extends InputMethodService {
             if ((prefix.isEmpty() || candidate.startsWith(prefix)) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
             if (matches.size() == 3) break;
         }
-        // Completa sugestões por proximidade para ajudar quando a palavra foi digitada com erro.
-        if (!prefix.isEmpty() && matches.size() < 3) {
-            ArrayList<String> nearby = new ArrayList<>();
-            for (String candidate : words) {
-                if (candidate.equals(prefix) || matches.contains(candidate)) continue;
-                int distance = editDistance(prefix, candidate);
-                if (Math.abs(candidate.length() - prefix.length()) <= 1 && (distance == 1 || (prefix.length() >= 6 && distance == 2))) nearby.add(candidate);
-            }
-            nearby.sort((a,b) -> Integer.compare(editDistance(prefix,a), editDistance(prefix,b)));
-            for (String candidate : nearby) {
-                if (!matches.contains(candidate)) matches.add(candidate);
-                if (matches.size() == 3) break;
-            }
-        }
+        // Não sugerir palavras apenas parecidas: o corretor do sistema fornece alternativas ortográficas.
         // Não exibe palavras aleatórias quando não há correspondência confiável.
         // Uma barra vazia é melhor do que sugestões sem relação com o texto.
         while (matches.size() < 3) matches.add("");
@@ -1281,6 +1268,18 @@ public class ClubmojiImeService extends InputMethodService {
                     case "correcao": return "correção";
                     case "corrrecao": return "correção";
                     case "funcionamneto": return "funcionamento";
+                    case "palavrad": return "palavras";
+                    case "palvars": return "palavras";
+                    case "trocadae": return "trocadas";
+                    case "faltamfo": return "faltando";
+                    case "letrad": return "letras";
+                    case "corrigindo": return "corrigindo";
+                    case "automaticamnete": return "automaticamente";
+                    case "sugstoes": return "sugestões";
+                    case "sugestoes": return "sugestões";
+                    case "escrevo": return null;
+                    case "escrevi": return null;
+                    case "escrever": return null;
                     default: return null;
                 }
         }
