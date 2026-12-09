@@ -25,11 +25,17 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private LinearLayout pageContent, root;
     private int accent=Color.rgb(0,190,220), page=0;
-    private final int bg=Color.rgb(7,10,15), panel=Color.rgb(17,22,30), panel2=Color.rgb(23,29,39);
-    private final int muted=Color.rgb(151,163,178), line=Color.rgb(39,49,63);
+    private int bg=0xff070a0f,panel=0xff11161e,panel2=0xff171d27,muted=0xff97a3b2,line=0xff27313f,accent2=0xff148fa8,heroTop=0xff103344,keyBg=0xff1d232c,keyLine=0xff303a46;
+    private static final int[][] PALETTES={
+        {0xff00bedc,0xff148fa8,0xff070d15,0xff111d29,0xff182737,0xffa4b7c8,0xff2a4052,0xff103344,0xff1d2a38,0xff35485b},
+        {0xffe32636,0xfff4f0e8,0xff100d10,0xff1d171b,0xff292126,0xffc8bdc1,0xff49313a,0xff5a1725,0xff24171c,0xff55303a},
+        {0xffed1c24,0xfff4f0f0,0xff0d0d0f,0xff191719,0xff242124,0xffc6c1c2,0xff40363a,0xff541116,0xff252124,0xff503338},
+        {0xff168b52,0xffe8d8a8,0xff07130e,0xff10251b,0xff193426,0xffb4c9ba,0xff2c5140,0xff0c3b27,0xff1a3025,0xff315744},
+        {0xffb9c4d0,0xffedf2f7,0xff0b0e13,0xff171c24,0xff222a35,0xffaeb9c7,0xff394554,0xff253243,0xff202936,0xff455466}
+    };
     private static final String[] TAB={"Início","Temas","Ferramentas","Conta"};
     private static final String[] THEME_NAMES={"Aurora","São Paulo","Flamengo","Palmeiras","Carbono"};
-    private static final int[] THEME_COLORS={0xff00bedc,0xffd51f3b,0xffe21d36,0xff08a66a,0xffb9c4d0};
+    private static final int[] THEME_COLORS={0xff00bedc,0xffe32636,0xffed1c24,0xff168b52,0xffb9c4d0};
 
     @Override public void onCreate(Bundle state){super.onCreate(state);prefs=getSharedPreferences("clubmoji",MODE_PRIVATE);accent=prefs.getInt("accent",THEME_COLORS[0]);showPage(0);}
     @Override protected void onResume(){super.onResume();if(prefs!=null)showPage(page);}
@@ -42,8 +48,13 @@ public class MainActivity extends Activity {
     private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     private void space(LinearLayout p,int h){View v=new View(this);p.addView(v,new LinearLayout.LayoutParams(1,dp(h)));}
     private void pad(View v,int l,int t,int r,int b){v.setPadding(dp(l),dp(t),dp(r),dp(b));}
+    private void applyPalette(){
+        int index=Math.max(0,Math.min(THEME_NAMES.length-1,prefs.getInt("theme_index",0)));
+        int[] p=PALETTES[index];accent=p[0];accent2=p[1];bg=p[2];panel=p[3];panel2=p[4];muted=p[5];line=p[6];heroTop=p[7];keyBg=p[8];keyLine=p[9];
+        prefs.edit().putInt("accent",accent).putInt("accent_secondary",accent2).putInt("background",bg).putInt("panel_background",panel).putInt("key_background",keyBg).putInt("key_border",keyLine).apply();
+    }
     private void showPage(int selected){
-        page=selected; accent=prefs.getInt("accent",THEME_COLORS[0]);
+        page=selected; applyPalette();
         root=col();root.setBackgroundColor(bg);
         LinearLayout header=row();pad(header,20,17,20,12);
         ImageView logo=new ImageView(this);int icon=getResources().getIdentifier("clubmoji_launcher","mipmap",getPackageName());if(icon!=0)logo.setImageResource(icon);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -65,17 +76,17 @@ public class MainActivity extends Activity {
     private void heading(String eyebrow,String title,String sub){TextView e=txt(eyebrow.toUpperCase(),10,accent,true);pageContent.addView(e);space(pageContent,8);pageContent.addView(txt(title,27,Color.WHITE,true));TextView d=txt(sub,13,muted,false);d.setLineSpacing(dp(3),1f);pad(d,0,7,0,18);pageContent.addView(d);}
     private LinearLayout card(){LinearLayout c=col();pad(c,16,16,16,16);c.setBackground(shape(panel,22,line));c.setElevation(dp(2));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);pageContent.addView(c,lp);return c;}
     private TextView pill(String s,int color){TextView t=txt(s,9,color,true);t.setBackground(shape(0xff202a35,30,0));pad(t,9,6,9,6);return t;}
-    private void actionButton(LinearLayout parent,String label,Runnable action){TextView b=txt(label,12,Color.WHITE,true);b.setLetterSpacing(.06f);b.setGravity(Gravity.CENTER);pad(b,16,13,16,13);b.setBackground(gradient(accent,0xff148fa8,15));b.setElevation(dp(2));parent.addView(b,new LinearLayout.LayoutParams(-1,dp(50)));b.setOnClickListener(v->action.run());}
+    private void actionButton(LinearLayout parent,String label,Runnable action){TextView b=txt(label,12,Color.WHITE,true);b.setLetterSpacing(.06f);b.setGravity(Gravity.CENTER);pad(b,16,13,16,13);b.setBackground(gradient(accent,accent2,15));b.setElevation(dp(2));parent.addView(b,new LinearLayout.LayoutParams(-1,dp(50)));b.setOnClickListener(v->action.run());}
     private void buildPage(int p){if(p==0)home();else if(p==1)themes();else if(p==2)tools();else account();}
     private boolean enabled(){InputMethodManager imm=(InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);for(InputMethodInfo info:imm.getEnabledInputMethodList())if(info.getPackageName().equals(getPackageName()))return true;return false;}
     private boolean selected(){String id=Settings.Secure.getString(getContentResolver(),Settings.Secure.DEFAULT_INPUT_METHOD);return id!=null&&id.startsWith(getPackageName()+"/");}
     private void home(){
         heading("Sua torcida começa aqui","O teclado da sua paixão.","Tudo o que você precisa para digitar com personalidade — com o futebol sempre à mão.");
-        LinearLayout hero=col();pad(hero,20,22,20,20);hero.setBackground(gradient(0xff103344,0xff111b2a,24));
+        LinearLayout hero=col();pad(hero,20,22,20,20);hero.setBackground(gradient(heroTop,panel,24));
         hero.addView(pill("CLUBMOJI  •  TECLADO ANDROID",0xff71e3f2));space(hero,13);
         TextView big=txt("Sua conversa.\nSua torcida.",29,Color.WHITE,true);big.setLineSpacing(dp(2),1f);hero.addView(big);
         TextView sub=txt("A identidade do futebol dentro do seu teclado.",13,0xffc4d3df,false);pad(sub,0,9,0,16);hero.addView(sub);
-        TextView open=txt("PERSONALIZAR TECLADO  →",12,0xff80e6f4,true);open.setLetterSpacing(.04f);pad(open,0,10,0,4);hero.addView(open);open.setOnClickListener(v->showPage(1));
+        TextView open=txt("PERSONALIZAR TECLADO  →",12,accent2,true);open.setLetterSpacing(.04f);pad(open,0,10,0,4);hero.addView(open);open.setOnClickListener(v->showPage(1));
         hero.setElevation(dp(3));LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.bottomMargin=dp(16);pageContent.addView(hero,hp);
         LinearLayout setup=card();LinearLayout top=row();top.addView(txt("Configuração do teclado",16,Color.WHITE,true),new LinearLayout.LayoutParams(0,-2,1));top.addView(pill(selected()?"ATIVO":"CONFIGURAR",selected()?0xff55d69b:0xffffc66d));setup.addView(top);space(setup,7);
         setup.addView(txt(enabled()?"CLUBMOJI está habilitado no Android.":"Ative o CLUBMOJI para ele aparecer na lista de métodos de entrada.",12,muted,false));space(setup,14);
@@ -92,7 +103,7 @@ public class MainActivity extends Activity {
     private void themes(){
         heading("Personalização","Vista do seu jeito.","Escolha uma identidade visual e ajuste o teclado para o seu ritmo.");
         LinearLayout selectedCard=card();selectedCard.addView(txt("TEMAS EM DESTAQUE",10,accent,true));space(selectedCard,12);
-        for(int i=0;i<THEME_NAMES.length;i++){final int ix=i;LinearLayout r=row();r.setBackground(ripple(0xff1b2531,13,0));r.setMinimumHeight(dp(58));View dot=new View(this);dot.setBackground(shape(THEME_COLORS[i],30,0));r.addView(dot,new LinearLayout.LayoutParams(dp(28),dp(28)));LinearLayout words=col();pad(words,12,0,0,0);words.addView(txt(THEME_NAMES[i],14,Color.WHITE,true));space(words,3);words.addView(txt(i==0?"Azul elétrico • assinatura CLUBMOJI":"Paleta inspirada na torcida",10,muted,false));r.addView(words,new LinearLayout.LayoutParams(0,-2,1));TextView apply=txt(prefs.getInt("accent",THEME_COLORS[0])==THEME_COLORS[i]?"ATIVO":"APLICAR",10,accent,true);r.addView(apply);r.setPadding(0,dp(9),0,dp(9));selectedCard.addView(r);r.setOnClickListener(v->{int color=THEME_COLORS[ix];prefs.edit().putInt("accent",color).putInt("background",0xff080d13).apply();showPage(1);Toast.makeText(this,"Tema aplicado ao teclado.",Toast.LENGTH_SHORT).show();});if(i<THEME_NAMES.length-1){View divider=new View(this);divider.setBackgroundColor(line);selectedCard.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));}}
+        for(int i=0;i<THEME_NAMES.length;i++){final int ix=i;boolean active=prefs.getInt("theme_index",0)==i;LinearLayout r=row();r.setBackground(ripple(PALETTES[i][3],15,active?PALETTES[i][0]:PALETTES[i][6]));r.setMinimumHeight(dp(76));r.setPadding(dp(10),dp(10),dp(10),dp(10));LinearLayout swatches=row();int[] colors=ix==1?new int[]{0xffe32636,0xffffffff,0xff151515}:ix==2?new int[]{0xffed1c24,0xff151515,0xffed1c24}:ix==3?new int[]{0xff168b52,0xffe8d8a8,0xff168b52}:ix==4?new int[]{0xffb9c4d0,0xff455466,0xffedf2f7}:new int[]{0xff00bedc,0xff148fa8,0xff182737};for(int c:colors){View chip=new View(this);chip.setBackground(shape(c,6,0));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(9),dp(32));cp.rightMargin=dp(3);swatches.addView(chip,cp);}r.addView(swatches);LinearLayout words=col();pad(words,10,0,0,0);words.addView(txt(THEME_NAMES[i],14,Color.WHITE,true));space(words,4);String desc=ix==1?"Tricolor: vermelho, branco e preto":ix==2?"Rubro-negro: vermelho e preto":ix==3?"Verde e dourado":ix==4?"Cinza metálico e grafite":"Ciano elétrico e azul profundo";words.addView(txt(desc,10,PALETTES[i][5],false));r.addView(words,new LinearLayout.LayoutParams(0,-2,1));TextView apply=txt(active?"✓ ATIVO":"APLICAR",10,PALETTES[i][0],true);r.addView(apply);selectedCard.addView(r);r.setOnClickListener(v->{prefs.edit().putInt("theme_index",ix).apply();showPage(1);Toast.makeText(this,"Tema "+THEME_NAMES[ix]+" aplicado ao app e ao teclado.",Toast.LENGTH_SHORT).show();});if(i<THEME_NAMES.length-1){View divider=new View(this);divider.setBackgroundColor(line);selectedCard.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));}}
         LinearLayout prefsCard=card();prefsCard.addView(txt("AJUSTES DE DIGITAÇÃO",10,accent,true));space(prefsCard,5);
         toggle(prefsCard,"Linha de números","Números sempre visíveis acima das letras","number_row",true);
         toggle(prefsCard,"Sugestões","Exibe sugestões simples durante a digitação","suggestions",true);
