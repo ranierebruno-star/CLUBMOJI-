@@ -47,6 +47,7 @@ import android.widget.SeekBar;
 import android.widget.CheckBox;
 import androidx.core.content.ContextCompat;
 import java.util.ArrayList;
+import java.text.Normalizer;
 import org.json.JSONArray;
 
 public class ClubmojiImeService extends InputMethodService {
@@ -683,8 +684,9 @@ public class ClubmojiImeService extends InputMethodService {
         int end = text.length(), start = end;
         while (start > 0 && Character.isLetter(text.charAt(start - 1))) start--;
         String prefix = text.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
+        String normalizedPrefix = Normalizer.normalize(prefix, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
         String[] words = {
-            "ainda","agora","ajuda","amigo","amor","aplicativo","automaticamente","bola","bom","brasil","campeão","corrigido","correção","sugestão","sugestões","palavras","escrever","escrevo","escrevi","escrevendo","escrito","escrita","escreveu",
+            "ainda","agora","ajuda","amigo","amor","aplicativo","automaticamente","bola","bom","brasil","campeão","corrigido","correção","sugestão","sugestões","palavras","olá","errada","errado","escrever","escrevo","escrevi","escrevendo","escrito","escrita","escreveu",
             "campo","casa","clube","clubes","com","como","compartilhar","copa","corinthians",
             "de","dia","digitar","do","dos","e","ela","ele","em","emoji","escudo","está","estou",
             "eu","fazer","futebol","gente","gol","hoje","isso","jogo","jogador","mais","melhor",
@@ -704,7 +706,7 @@ public class ClubmojiImeService extends InputMethodService {
             JSONArray learned = new JSONArray(learnedRaw);
             for (int i=0;i<learned.length() && matches.size()<3;i++) {
                 String candidate=learned.optString(i, "").toLowerCase(java.util.Locale.forLanguageTag(language));
-                if ((prefix.isEmpty() || candidate.startsWith(prefix)) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
+                if ((prefix.isEmpty() || Normalizer.normalize(candidate, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").startsWith(normalizedPrefix)) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
             }
         } catch (Exception ignored) { }
         for (String word : words) {
@@ -1292,6 +1294,8 @@ public class ClubmojiImeService extends InputMethodService {
             default:
                 switch (word) {
                     case "ola": return "olá";
+                    case "elada": return "errada";
+                    case "erada": return "errada";
                     case "nao": return "não";
                     case "horrivel": return "horrível";
                     case "util": return "útil";
