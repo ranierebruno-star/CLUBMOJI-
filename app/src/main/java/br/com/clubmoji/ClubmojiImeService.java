@@ -1167,6 +1167,8 @@ public class ClubmojiImeService extends InputMethodService {
         while (start > 0 && Character.isLetter(typed.charAt(start - 1))) start--;
         if (start == typed.length()) return;
         String word = typed.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
+        // Preserve common inflected forms: never collapse plurals or verb conjugations to another form.
+        if (isProtectedPortugueseForm(word)) { rememberWord(word); return; }
         String correction = commonCorrection(word);
         if (correction == null || correction.equalsIgnoreCase(word)) {
             rememberWord(word);
@@ -1199,6 +1201,21 @@ public class ClubmojiImeService extends InputMethodService {
         JSONArray next = new JSONArray(); next.put(word);
         for (int i=0;i<current.length() && next.length()<100;i++) { String old=current.optString(i, ""); if (!old.equalsIgnoreCase(word)) next.put(old); }
         p.edit().putString("learned_words", next.toString()).apply();
+    }
+
+    private boolean isProtectedPortugueseForm(String word) {
+        if (!"pt-BR".equals(language) || word == null) return false;
+        switch (word) {
+            case "teclado": case "teclados": case "palavra": case "palavras":
+            case "escrevo": case "escrevi": case "escrever": case "escrevendo":
+            case "escrito": case "escrita": case "escreveu": case "escreveram":
+            case "corrijo": case "corrige": case "corrigi": case "corrigir":
+            case "corrigindo": case "corrigido": case "corrigida": case "corrigidos":
+            case "corrigidas": case "jogador": case "jogadores": case "clubes":
+            case "times": case "emojis": case "escudos": case "sugestões":
+                return true;
+            default: return false;
+        }
     }
 
     private String commonCorrection(String word) {
