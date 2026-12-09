@@ -28,6 +28,10 @@ public final class ClubmojiRenderer {
      */
     public static SpannableStringBuilder render(CharSequence source, Map<String, Drawable> crests) {
         SpannableStringBuilder result = new SpannableStringBuilder(source == null ? "" : source);
+        // Re-rendering a TextView after another crest loads must replace old spans,
+        // not stack duplicate ReplacementSpans over the same shortcode ranges.
+        CrestSpan[] previous = result.getSpans(0, result.length(), CrestSpan.class);
+        for (CrestSpan span : previous) result.removeSpan(span);
         if (crests == null || crests.isEmpty()) return result;
         Matcher matcher = TOKEN.matcher(result);
         while (matcher.find()) {
