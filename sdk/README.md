@@ -1,10 +1,19 @@
 # CLUBMOJI Renderer SDK
 
-This Android library renders explicit CLUBMOJI shortcodes as inline drawable spans in a host app's own TextView. It is an integration component for app developers, not a system-wide font or an Android keyboard trick.
+This Android library renders CLUBMOJI symbols inline inside a host app's own TextView/EditText. The host app deliberately integrates the SDK and supplies the crest Drawables it is licensed to display.
 
-## Add the module
+## Stable symbol codes
 
-Include the SDK module in the host app's Gradle build, then add `implementation project(':sdk')`.
+CLUBMOJI reserves these Unicode Private Use Area (PUA) code points as transport identifiers:
+
+| Club ID | Code point |
+| --- | --- |
+| spfc | U+E000 |
+| flamengo | U+E001 |
+| palmeiras | U+E002 |
+| brasil | U+E003 |
+
+Use `ClubmojiEmojiCode.symbolFor("spfc")` to obtain the one-character transport string, or `codePointFor("spfc")` to obtain its integer code point. The keyboard inserts these one-character codes. The renderer also continues to understand the readable fallback shortcodes such as `:clubmoji:spfc:`.
 
 ## Render inline
 
@@ -15,13 +24,16 @@ Map<String, Drawable> crests = new HashMap<>();
 crests.put("spfc", AppCompatResources.getDrawable(context, R.drawable.crest_spfc));
 crests.put("flamengo", AppCompatResources.getDrawable(context, R.drawable.crest_flamengo));
 
-ClubmojiRenderer.renderInto(messageTextView,
-        "Vamos! :clubmoji:spfc: contra :clubmoji:flamengo:",
-        crests);
+String message = "Vamos! " + ClubmojiEmojiCode.symbolFor("spfc")
+        + " contra " + ClubmojiEmojiCode.symbolFor("flamengo");
+
+ClubmojiRenderer.renderInto(messageTextView, message, crests);
 ```
 
-Unknown IDs remain readable as text. The SDK does not download logos or grant rights to use club trademarks.
+For an editable field, use `ClubmojiRenderer.renderEditable(editText, crests)` after text changes. Unknown codes remain untouched.
 
-## Critical compatibility boundary
+## Important compatibility boundary
 
-A host application must deliberately integrate this renderer where it displays message text. The keyboard alone cannot force WhatsApp, Instagram, ChatGPT, SMS apps, or other third-party apps to load this library or replace shortcode/PUA characters with drawings. Those apps remain unchanged unless their developers add support. This SDK is a technical integration path for CLUBMOJI's own app and willing partner apps; it is not universal emoji support.
+These assignments use Unicode's Private Use Area. They are not official Unicode emoji, have no universal artwork, and do not make an unmodified app recognize CLUBMOJI. A receiving app must integrate this renderer (or an equivalent CLUBMOJI-aware renderer) and provide the corresponding crest assets. Without that support, a device/app may show an empty box or missing-glyph symbol. The keyboard cannot install code-point artwork into WhatsApp, Instagram, ChatGPT, SMS, or other apps remotely.
+
+The PUA codes are a practical CLUBMOJI protocol for our app and partner integrations; they are not a claim of universal emoji compatibility. The SDK does not download logos or grant rights to use club trademarks.
