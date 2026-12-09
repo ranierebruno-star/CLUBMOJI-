@@ -1274,9 +1274,7 @@ public class ClubmojiImeService extends InputMethodService {
                     case "faltamfo": return "faltando";
                     case "letrad": return "letras";
                     case "corrigindo": return "corrigindo";
-                    case "automaticamnete": return "automaticamente";
                     case "sugstoes": return "sugestões";
-                    case "sugestoes": return "sugestões";
                     case "escrevo": return null;
                     case "escrevi": return null;
                     case "escrever": return null;
