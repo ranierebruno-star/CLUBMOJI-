@@ -728,7 +728,7 @@ public class ClubmojiImeService extends InputMethodService {
         for (String phrase : phrases) {
             String candidate = phrase.trim();
             String normalizedCandidate = Normalizer.normalize(candidate, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(java.util.Locale.forLanguageTag(language));
-            boolean phraseMatch = !normalizedPrefix.isEmpty() && normalizedCandidate.startsWith(normalizedPrefix);
+            boolean phraseMatch = !normalizedPrefix.isEmpty() && (normalizedCandidate.startsWith(normalizedPrefix) || (normalizedPrefix.equals("bom") && (normalizedCandidate.startsWith("boa ") || normalizedCandidate.startsWith("bom "))));
             if (phraseMatch && !candidate.equalsIgnoreCase(prefix) && !matches.contains(candidate)) matches.add(candidate);
             if (matches.size() == 3) break;
         }
