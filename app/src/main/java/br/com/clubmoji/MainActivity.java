@@ -20,7 +20,11 @@ import android.view.View;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
-import android.text.InputType;
+import android.text.InputType;\nimport android.text.Spannable;
+import android.text.SpannableStringBuilder;
+import android.text.style.ReplacementSpan;
+import android.graphics.RectF;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
@@ -133,10 +137,50 @@ public class MainActivity extends Activity {
         step(setup,"01","Ativar no Android",enabled()?"CLUBMOJI já está habilitado • tocar para gerenciar":"PENDENTE • toque para habilitar o CLUBMOJI",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
         step(setup,"02","Definir como teclado",selected()?"CLUBMOJI é seu teclado atual • tocar para trocar":"PENDENTE • toque para selecionar CLUBMOJI",()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
         LinearLayout test=card();test.addView(txt("EXPERIMENTE AGORA",10,accent,true));space(test,8);
-        EditText field=new InlineImageEditText(this);field.setTextColor(Color.WHITE);field.setHintTextColor(muted);field.setHint("Toque aqui para testar a digitação");field.setTextSize(15);field.setMinLines(2);field.setPadding(dp(13),dp(14),dp(13),dp(14));field.setBackground(shape(keyBg,14,keyLine));test.addView(field);
-        space(test,8);test.addView(txt("Dica: mantenha pressionada uma letra para ver os acentos.",11,muted,false));
+        EditText field=new EditText(this);field.setTextColor(Color.WHITE);field.setHintTextColor(muted);field.setHint("Escreva e insira os emojis de clubes aqui");field.setTextSize(18);field.setMinLines(2);field.setPadding(dp(13),dp(14),dp(13),dp(14));field.setBackground(shape(keyBg,14,keyLine));test.addView(field);
+        space(test,10);
+        LinearLayout clubEmojiRow=row();test.addView(clubEmojiRow);
+        TextView spfc=txt("  SPFC  ",13,Color.WHITE,true);spfc.setGravity(Gravity.CENTER);spfc.setBackground(ripple(0xff21151a,12,0xffc90025));clubEmojiRow.addView(spfc,new LinearLayout.LayoutParams(0,dp(46),1));spfc.setOnClickListener(v->insertClubTextGlyph(field,"spfc"));
+        TextView fla=txt("  FLAMENGO  ",13,Color.WHITE,true);fla.setGravity(Gravity.CENTER);fla.setBackground(ripple(0xff241116,12,0xffdf182d));LinearLayout.LayoutParams flp=new LinearLayout.LayoutParams(0,dp(46),1);flp.leftMargin=dp(8);clubEmojiRow.addView(fla,flp);fla.setOnClickListener(v->insertClubTextGlyph(field,"flamengo"));
+        space(test,8);test.addView(txt("Estes são glifos vetoriais de texto do CLUBMOJI dentro deste aplicativo — não anexos, figurinhas ou imagens inseridas.",11,muted,false));
         LinearLayout quick=card();quick.addView(txt("Acesso rápido",16,Color.WHITE,true));space(quick,12);LinearLayout qr=row();quick.addView(qr);
         quickAction(qr,"✦","Temas",()->showPage(1));quickAction(qr,"▦","Recursos",()->showPage(2));quickAction(qr,"◉","Proprietário",()->showPage(3));
+    }
+    // Clubmoji app-local text glyphs: ReplacementSpan renders vector paths inline with text.
+    // They are not PNGs, stickers, attachments, or standard Unicode emoji.
+    private void insertClubTextGlyph(EditText field,String club){
+        int start=Math.max(0,field.getSelectionStart());
+        android.text.SpannableStringBuilder text=new android.text.SpannableStringBuilder(field.getText());
+        String token="\uFFFC";
+        text.insert(start,token);
+        text.setSpan(new ClubTextGlyphSpan(club,dp(26)),start,start+1,Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        field.setText(text);
+        field.setSelection(Math.min(start+1,field.length()));
+    }
+    private final class ClubTextGlyphSpan extends ReplacementSpan{
+        private final String club; private final int size;
+        ClubTextGlyphSpan(String club,int size){this.club=club;this.size=size;}
+        @Override public int getSize(Paint paint,CharSequence text,int start,int end,Paint.FontMetricsInt fm){
+            if(fm!=null){fm.ascent=Math.min(fm.ascent,-size);fm.descent=Math.max(fm.descent,size/5);fm.top=Math.min(fm.top,fm.ascent);fm.bottom=Math.max(fm.bottom,fm.descent);}
+            return size+dp(4);
+        }
+        @Override public void draw(Canvas canvas,CharSequence text,int start,int end,float x,int top,int y,int bottom,Paint paint){
+            int save=canvas.save();
+            float h=size; canvas.translate(x,y-h*0.82f); canvas.scale(h/512f,h/512f);
+            if("spfc".equals(club)){SpfcCrestArt.draw(canvas,512,512);}
+            else drawFlamengoGlyph(canvas);
+            canvas.restoreToCount(save);
+        }
+        private void drawFlamengoGlyph(Canvas c){
+            Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);Path shield=new Path();
+            shield.moveTo(55,30);shield.lineTo(457,30);shield.lineTo(457,285);shield.lineTo(256,482);shield.lineTo(55,285);shield.close();
+            p.setColor(Color.BLACK);c.drawPath(shield,p);
+            Path inner=new Path();inner.moveTo(78,54);inner.lineTo(434,54);inner.lineTo(434,276);inner.lineTo(256,449);inner.lineTo(78,276);inner.close();
+            p.setColor(0xffdf1830);c.drawPath(inner,p);
+            p.setColor(Color.BLACK);p.setStrokeWidth(72);p.setStyle(Paint.Style.STROKE);c.drawLine(170,60,170,350,p);c.drawLine(342,60,342,350,p);p.setStyle(Paint.Style.FILL);
+            p.setColor(Color.WHITE);p.setTextAlign(Paint.Align.CENTER);p.setTypeface(Typeface.create("serif",Typeface.BOLD));p.setTextSize(205);c.drawText("CRF",256,300,p);
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(12);p.setColor(Color.WHITE);c.drawPath(shield,p);
+        }
     }
     private void step(LinearLayout box,String n,String title,String detail,Runnable r){LinearLayout lineRow=row();lineRow.setBackground(ripple(0xff17232d,14,0));lineRow.setMinimumHeight(dp(52));lineRow.setPadding(dp(5),dp(5),dp(5),dp(5));TextView num=txt(n,12,accent,true);num.setGravity(Gravity.CENTER);num.setBackground(shape(0xff102631,10,0));lineRow.addView(num,new LinearLayout.LayoutParams(dp(34),dp(34)));LinearLayout words=col();pad(words,11,0,0,0);words.addView(txt(title,13,Color.WHITE,true));space(words,4);words.addView(txt(detail,11,muted,false));lineRow.addView(words,new LinearLayout.LayoutParams(0,-2,1));TextView go=txt("ABRIR  ›",10,accent,true);lineRow.addView(go);lineRow.setOnClickListener(v->r.run());box.addView(lineRow);space(box,12);}
     private void quickAction(LinearLayout parent,String icon,String label,Runnable r){LinearLayout item=col();item.setGravity(Gravity.CENTER);item.setBackground(ripple(panel2,16,line));item.setMinimumHeight(dp(76));item.setPadding(dp(4),dp(9),dp(4),dp(9));TextView i=txt(icon,20,accent,true);i.setGravity(Gravity.CENTER);item.addView(i);space(item,6);TextView t=txt(label,11,Color.WHITE,true);t.setGravity(Gravity.CENTER);item.addView(t);item.setOnClickListener(v->r.run());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(82),1);lp.setMargins(dp(3),0,dp(3),0);parent.addView(item,lp);}
