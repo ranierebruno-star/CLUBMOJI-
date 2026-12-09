@@ -686,7 +686,7 @@ public class ClubmojiImeService extends InputMethodService {
         String prefix = text.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
         String normalizedPrefix = Normalizer.normalize(prefix, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
         String[] words = {
-            "ainda","agora","ajuda","amigo","amor","aplicativo","automaticamente","bola","bom","brasil","campeão","corrigido","correção","sugestão","sugestões","palavras","olá","errada","errado","escrever","escrevo","escrevi","escrevendo","escrito","escrita","escreveu",
+            "ainda","agora","ajuda","amigo","amor","aplicativo","automaticamente","bola","bom","brasil","campeão","corrigido","correção","correções","sugestão","sugestões","palavras","olá","errada","errado","escrever","escrevo","escrevi","escrevendo","escrito","escrita","escreveu",
             "campo","casa","clube","clubes","com","como","compartilhar","copa","corinthians",
             "de","dia","digitar","do","dos","e","ela","ele","em","emoji","escudo","está","estou",
             "eu","fazer","futebol","gente","gol","hoje","isso","jogo","jogador","mais","melhor",
@@ -711,7 +711,10 @@ public class ClubmojiImeService extends InputMethodService {
         } catch (Exception ignored) { }
         for (String word : words) {
             String candidate = word.trim();
-            if ((prefix.isEmpty() || candidate.startsWith(prefix)) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
+            String normalizedCandidate = Normalizer.normalize(candidate, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+            boolean prefixMatch = normalizedPrefix.isEmpty() || normalizedCandidate.startsWith(normalizedPrefix);
+            boolean nearMatch = normalizedPrefix.length() >= 4 && Math.abs(normalizedCandidate.length() - normalizedPrefix.length()) <= 1 && editDistance(normalizedPrefix, normalizedCandidate) <= 1;
+            if ((prefixMatch || nearMatch) && !normalizedCandidate.equals(normalizedPrefix) && !matches.contains(candidate)) matches.add(candidate);
             if (matches.size() == 3) break;
         }
         // Não sugerir palavras apenas parecidas: o corretor do sistema fornece alternativas ortográficas.
@@ -1294,6 +1297,9 @@ public class ClubmojiImeService extends InputMethodService {
             default:
                 switch (word) {
                     case "ola": return "olá";
+                    case "correcoes": return "correções";
+                    case "correçoes": return "correções";
+                    case "correçao": return "correção";
                     case "elada": return "errada";
                     case "erada": return "errada";
                     case "nao": return "não";
