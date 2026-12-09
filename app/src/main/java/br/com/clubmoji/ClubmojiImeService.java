@@ -1163,10 +1163,13 @@ public class ClubmojiImeService extends InputMethodService {
         CharSequence before = ic.getTextBeforeCursor(48, 0);
         if (before == null || before.length() == 0) return;
         String typed = before.toString();
-        int start = typed.length();
+        int end = typed.length();
+        // Ignore spaces inserted by the optional automatic separator and correct the last complete word.
+        while (end > 0 && Character.isWhitespace(typed.charAt(end - 1))) end--;
+        int start = end;
         while (start > 0 && Character.isLetter(typed.charAt(start - 1))) start--;
-        if (start == typed.length()) return;
-        String word = typed.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
+        if (start == end) return;
+        String word = typed.substring(start, end).toLowerCase(java.util.Locale.forLanguageTag(language));
         // Preserve common inflected forms: never collapse plurals or verb conjugations to another form.
         if (isProtectedPortugueseForm(word)) { rememberWord(word); return; }
         String correction = commonCorrection(word);
@@ -1177,8 +1180,9 @@ public class ClubmojiImeService extends InputMethodService {
         if (Character.isUpperCase(typed.charAt(start))) {
             correction = correction.substring(0, 1).toUpperCase(java.util.Locale.forLanguageTag(language)) + correction.substring(1);
         }
+        String trailing = typed.substring(end);
         ic.deleteSurroundingText(typed.length() - start, 0);
-        ic.commitText(correction, 1);
+        ic.commitText(correction + trailing, 1);
         rememberWord(correction);
     }
 
@@ -1269,6 +1273,10 @@ public class ClubmojiImeService extends InputMethodService {
                     case "sugstao": return "sugestão";
                     case "sugestao": return "sugestão";
                     case "virgula": return "vírgula";
+                    case "nqo": return "não";
+                    case "volocou": return "colocou";
+                    case "coloqou": return "colocou";
+                    case "acentuacao": return "acentuação";
                     case "acentuacao": return "acentuação";
                     case "automatico": return "automático";
                     case "automatica": return "automática";
