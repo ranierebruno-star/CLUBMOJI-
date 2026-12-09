@@ -549,7 +549,9 @@ public class ClubmojiImeService extends InputMethodService {
         b.setTextSize(label.length()>5 ? 11 : (label.length()>2 ? 13 : 18));
         b.setTextColor(Color.WHITE);
         b.setGravity(Gravity.CENTER);
-        b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        int fontIndex = Math.max(0, Math.min(5, getSharedPreferences("clubmoji", MODE_PRIVATE).getInt("keyboard_font", 0)));
+         String[] fontFamilies = {"sans-serif-medium", "sans-serif", "sans-serif-condensed", "sans-serif-light", "serif", "monospace"};
+         b.setTypeface(Typeface.create(fontFamilies[fontIndex], Typeface.NORMAL));
         b.setIncludeFontPadding(false);
         b.setSingleLine(true);
         b.setFocusable(false);
