@@ -749,6 +749,7 @@ public class ClubmojiImeService extends InputMethodService {
             if (before == null || before.length() == 0) return;
             char last = before.charAt(before.length() - 1);
             if (Character.isLetter(last) && (after == null || after.length() == 0 || !Character.isWhitespace(after.charAt(0)))) {
+                correctCurrentWord(current);
                 current.commitText(" ", 1);
                 refreshSuggestions();
             }
@@ -1155,27 +1156,7 @@ public class ClubmojiImeService extends InputMethodService {
         cancelAutomaticWordSeparator();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
-        if (" ".equals(s)) {
-            CharSequence before = ic.getTextBeforeCursor(32, 0);
-            if (before != null) {
-                String typed = before.toString();
-                int start = typed.length();
-                while (start > 0 && Character.isLetter(typed.charAt(start - 1))) start--;
-                String word = typed.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
-                String correction = !isPasswordField() && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_correct", true) ? commonCorrection(word) : null;
-                if (correction == null && !isPasswordField() && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_correct", true)) {
-                    correction = bestDictionaryCorrection(word);
-                }
-                rememberWord(correction != null ? correction : word);
-                if (correction != null) {
-                    if (start < typed.length() && Character.isUpperCase(typed.charAt(start))) {
-                        correction = correction.substring(0,1).toUpperCase(java.util.Locale.forLanguageTag(language)) + correction.substring(1);
-                    }
-                    ic.deleteSurroundingText(word.length(), 0);
-                    ic.commitText(correction, 1);
-                }
-            }
-        }
+        if (" ".equals(s)) correctCurrentWord(ic);
         if (s.length() == 1 && ",.;:!?".contains(s) && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_space", true)) {
             CharSequence after = ic.getTextAfterCursor(1, 0);
             if (after == null || after.length() == 0 || after.charAt(0) != ' ') ic.commitText(s + " ", 1);
@@ -1186,6 +1167,31 @@ public class ClubmojiImeService extends InputMethodService {
         if (".".equals(s) || "!".equals(s) || "?".equals(s)) { upper = true; caseChanged = true; }
         if (s.length() == 1 && Character.isLetter(s.charAt(0))) scheduleAutomaticWordSeparator();
         if (caseChanged) render(); else refreshSuggestions();
+    }
+
+    private void correctCurrentWord(InputConnection ic) {
+        if (ic == null || isPasswordField()) return;
+        SharedPreferences prefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
+        if (!prefs.getBoolean("auto_correct", true)) return;
+        CharSequence before = ic.getTextBeforeCursor(48, 0);
+        if (before == null || before.length() == 0) return;
+        String typed = before.toString();
+        int start = typed.length();
+        while (start > 0 && Character.isLetter(typed.charAt(start - 1))) start--;
+        if (start == typed.length()) return;
+        String word = typed.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
+        String correction = commonCorrection(word);
+        if (correction == null) correction = bestDictionaryCorrection(word);
+        if (correction == null || correction.equalsIgnoreCase(word)) {
+            rememberWord(word);
+            return;
+        }
+        if (Character.isUpperCase(typed.charAt(start))) {
+            correction = correction.substring(0, 1).toUpperCase(java.util.Locale.forLanguageTag(language)) + correction.substring(1);
+        }
+        ic.deleteSurroundingText(typed.length() - start, 0);
+        ic.commitText(correction, 1);
+        rememberWord(correction);
     }
 
     private boolean isPasswordField() {
