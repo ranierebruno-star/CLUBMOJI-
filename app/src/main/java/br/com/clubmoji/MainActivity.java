@@ -150,7 +150,7 @@ public class MainActivity extends Activity {
         LinearLayout clubEmojiRow=row();test.addView(clubEmojiRow);
         TextView spfc=txt("  SPFC  ",13,Color.WHITE,true);spfc.setGravity(Gravity.CENTER);spfc.setBackground(ripple(0xff21151a,12,0xffc90025));clubEmojiRow.addView(spfc,new LinearLayout.LayoutParams(0,dp(46),1));spfc.setOnClickListener(v->insertClubTextGlyph(field,"spfc"));
         TextView fla=txt("  FLAMENGO  ",13,Color.WHITE,true);fla.setGravity(Gravity.CENTER);fla.setBackground(ripple(0xff241116,12,0xffdf182d));LinearLayout.LayoutParams flp=new LinearLayout.LayoutParams(0,dp(46),1);flp.leftMargin=dp(8);clubEmojiRow.addView(fla,flp);fla.setOnClickListener(v->insertClubTextGlyph(field,"flamengo"));
-        space(test,8);test.addView(txt("Estes são glifos vetoriais de texto do CLUBMOJI dentro deste aplicativo — não anexos, figurinhas ou imagens inseridas.",11,muted,false));
+        space(test,8);test.addView(txt("Demonstração de escudos inline dentro do CLUBMOJI. Outros aplicativos só mostrarão os escudos se integrarem o SDK.",11,muted,false));
         LinearLayout quick=card();quick.addView(txt("Acesso rápido",16,Color.WHITE,true));space(quick,12);LinearLayout qr=row();quick.addView(qr);
         quickAction(qr,"✦","Temas",()->showPage(1));quickAction(qr,"▦","Recursos",()->showPage(2));quickAction(qr,"◉","Proprietário",()->showPage(3));
     }
@@ -159,13 +159,11 @@ public class MainActivity extends Activity {
     private void insertClubTextGlyph(EditText field,String club){
         int start=Math.max(0,field.getSelectionStart());
         android.text.SpannableStringBuilder text=new android.text.SpannableStringBuilder(field.getText());
-        String token="\uFFFC";
-        ClubTextGlyphSpan span=new ClubTextGlyphSpan(club,dp(26));
+        String token=":clubmoji:"+club+":";
         text.insert(start,token);
-        text.setSpan(span,start,start+1,Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
-        field.setText(text);
-        field.setSelection(Math.min(start+1,field.length()));
-        // Load the club's original SVG through the app's provider, then paint it inline as a text glyph.
+        field.setText(text,EditText.BufferType.SPANNABLE);
+        field.setSelection(Math.min(start+token.length(),field.length()));
+        // Load the crest locally, then ask the shared SDK to render its shortcode as an inline span.
         new Thread(() -> {
             Bitmap bitmap=null;
             try {
@@ -174,8 +172,14 @@ public class MainActivity extends Activity {
             } catch(Exception ignored) {}
             final Bitmap loaded=bitmap;
             new Handler(Looper.getMainLooper()).post(() -> {
-                if(loaded!=null){span.setBitmap(loaded);field.invalidate();}
-                else Toast.makeText(MainActivity.this,"Não foi possível carregar o escudo oficial agora.",Toast.LENGTH_SHORT).show();
+                if(loaded!=null){
+                    java.util.Map<String,android.graphics.drawable.Drawable> crests=new java.util.HashMap<>();
+                    crests.put(club,new android.graphics.drawable.BitmapDrawable(getResources(),loaded));
+                    int selection=Math.max(0,field.getSelectionStart());
+                    android.text.SpannableStringBuilder rendered=br.com.clubmoji.sdk.ClubmojiRenderer.render(field.getText(),crests);
+                    field.setText(rendered,EditText.BufferType.SPANNABLE);
+                    field.setSelection(Math.min(selection,field.length()));
+                } else Toast.makeText(MainActivity.this,"Não foi possível carregar o escudo oficial agora.",Toast.LENGTH_SHORT).show();
             });
         }).start();
     }
