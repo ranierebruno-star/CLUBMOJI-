@@ -299,9 +299,9 @@ public class ClubmojiImeService extends InputMethodService {
             tab.setOnClickListener(v -> { selectedEmojiCategory=group; renderEmojiGroup(group); });
         }
         root.addView(tabs,new LinearLayout.LayoutParams(-1,heightPx(42)));
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(false);
-        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
+        LinearLayout pane = new LinearLayout(this);
+        pane.setOrientation(LinearLayout.VERTICAL);
+        root.addView(pane,new LinearLayout.LayoutParams(-1,0,1f));
         LinearLayout bottom = new LinearLayout(this);
         addButton(bottom,"ABC  Voltar",1,heightPx(40),()->{emoji=false;render();});
         root.addView(bottom,new LinearLayout.LayoutParams(-1,heightPx(42)));
@@ -309,12 +309,14 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     private void renderClubEmojiGroup() {
+        LinearLayout pane = (LinearLayout) root.getChildAt(3);
+        pane.removeAllViews();
         TextView note = new TextView(this);
         note.setText("CLUBMOJI CRIADOS • ESCUDOS DOS CLUBES");
         note.setTextColor(accentSecondary);
         note.setTextSize(11);
         note.setGravity(Gravity.CENTER);
-        root.addView(note, 3, new LinearLayout.LayoutParams(-1, heightPx(30)));
+        pane.addView(note,new LinearLayout.LayoutParams(-1,heightPx(30)));
         ScrollView scroll = new ScrollView(this);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -325,14 +327,16 @@ public class ClubmojiImeService extends InputMethodService {
         addClubEmoji(row, "flamengo", "Flamengo");
         content.addView(row,new LinearLayout.LayoutParams(-1,heightPx(72)));
         scroll.addView(content);
-        root.addView(scroll,4,new LinearLayout.LayoutParams(-1,0,1f));
+        pane.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
     }
 
     private void renderEmojiGroup(int group) {
         if (root == null) return;
-        while (root.getChildCount() > 4) root.removeViewAt(3);
+        selectedEmojiCategory=group;
+        LinearLayout pane = (LinearLayout) root.getChildAt(3);
+        pane.removeAllViews();
         if (group == 9) { renderClubEmojiGroup(); return; }
-        ScrollView scroll = (ScrollView) root.getChildAt(3);
+        ScrollView scroll = new ScrollView(this);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         String[] items = EMOJI_CATEGORIES[Math.max(0,Math.min(8,group))].split(" ");
@@ -345,8 +349,8 @@ public class ClubmojiImeService extends InputMethodService {
             }
             content.addView(row,new LinearLayout.LayoutParams(-1,heightPx(52)));
         }
-        scroll.removeAllViews();
         scroll.addView(content);
+        pane.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
     }
 
     private void showEditingTools() {
