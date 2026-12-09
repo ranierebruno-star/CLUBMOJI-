@@ -133,13 +133,13 @@ public class ClubmojiImeService extends InputMethodService {
         toolbar.setPadding(2, 2, 2, 2);
         toolbar.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{surfaceBackground, keyBackground}));
         toolbar.setElevation(2f);
-        addButton(toolbar, currentThemeMark(), 1, 44, () -> { football = !football; clipboard = false; emoji = false; render(); });
-        addButton(toolbar, "☺", 1, 44, () -> { emoji = !emoji; football = false; clipboard = false; render(); });
-        addButton(toolbar, "▤", 1, 44, () -> { if (isPasswordField()) { android.widget.Toast.makeText(this, "Área de transferência desativada em campos de senha.", android.widget.Toast.LENGTH_SHORT).show(); return; } clipboard = !clipboard; football = false; emoji = false; render(); });
-        addButton(toolbar, "✦", 1, 44, this::showEditingTools);
-        addButton(toolbar, "🌐", 1, 44, this::showLanguageMenu);
+        addButton(toolbar, currentThemeMark(), 1, 42, () -> { football = !football; clipboard = false; emoji = false; render(); });
+        addButton(toolbar, "☺", 1, 42, () -> { emoji = !emoji; football = false; clipboard = false; render(); });
+        addButton(toolbar, "▤", 1, 42, () -> { if (isPasswordField()) { android.widget.Toast.makeText(this, "Área de transferência desativada em campos de senha.", android.widget.Toast.LENGTH_SHORT).show(); return; } clipboard = !clipboard; football = false; emoji = false; render(); });
+        addButton(toolbar, "✦", 1, 42, this::showEditingTools);
+        addButton(toolbar, "🌐", 1, 42, this::showLanguageMenu);
         int heightLevel = Math.max(0, Math.min(8, getSharedPreferences("clubmoji", MODE_PRIVATE).getInt("keyboard_height", 3)));
-        int toolbarHeight = heightPx(38);
+        int toolbarHeight = heightPx(46);
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, toolbarHeight));
 
         if (football) { renderFootball(); applyOneHandLayout(); return; }
@@ -151,9 +151,9 @@ public class ClubmojiImeService extends InputMethodService {
 
         SharedPreferences keyboardPrefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
         if (keyboardPrefs.getBoolean("suggestions", true)) renderSuggestions();
-        if (keyboardPrefs.getBoolean("number_row", false)) addKeyRow("1234567890", 34 + heightLevel * 2);
+        if (keyboardPrefs.getBoolean("number_row", false)) addKeyRow("1234567890", heightPx(38));
         if (!symbols) {
-            int keyHeight = heightPx(52);
+            int keyHeight = heightPx(46);
             addKeyRow(upper ? "QWERTYUIOP" : "qwertyuiop", keyHeight);
             addKeyRow(upper ? (language.equals("es-ES") ? "ASDFGHJKLÑ" : "ASDFGHJKL") : (language.equals("es-ES") ? "asdfghjklñ" : "asdfghjkl"), keyHeight);
             LinearLayout row = new LinearLayout(this);
@@ -167,20 +167,20 @@ public class ClubmojiImeService extends InputMethodService {
             addButton(row, "⌫", 1.55f, keyHeight, this::deleteOne);
             root.addView(row, new LinearLayout.LayoutParams(-1, keyHeight + 4));
         } else {
-            addKeyRow("@#$%&-+()", heightPx(50));
-            addKeyRow("*/:;!?_'", heightPx(50));
+            addKeyRow("@#$%&-+()", heightPx(46));
+            addKeyRow("*/:;!?_'", heightPx(46));
             LinearLayout row = new LinearLayout(this);
-            addButton(row, "ABC", 1, heightPx(56), () -> { symbols = false; render(); });
-            addButton(row, "⌫", 1, heightPx(56), this::deleteOne);
-            root.addView(row, new LinearLayout.LayoutParams(-1, heightPx(62)));
+            addButton(row, "ABC", 1, heightPx(46), () -> { symbols = false; render(); });
+            addButton(row, "⌫", 1, heightPx(46), this::deleteOne);
+            root.addView(row, new LinearLayout.LayoutParams(-1, heightPx(50)));
         }
         LinearLayout bottom = new LinearLayout(this);
-        addButton(bottom, symbols ? "ABC" : "?123", 1.35f, 48, () -> { symbols = !symbols; render(); });
-        addButton(bottom, ",", .85f, 48, () -> commit(","));
-        addButton(bottom, languageBadge(), 4.2f, 48, () -> commit(" "));
-        addButton(bottom, ".", .85f, 48, () -> commit("."));
-        addButton(bottom, enterLabel(), 1.35f, 48, this::enter);
-        int bottomHeight = heightPx(48);
+        addButton(bottom, symbols ? "ABC" : "?123", 1.35f, heightPx(44), () -> { symbols = !symbols; render(); });
+        addButton(bottom, ",", .85f, heightPx(44), () -> commit(","));
+        addButton(bottom, languageBadge(), 4.2f, heightPx(44), () -> commit(" "));
+        addButton(bottom, ".", .85f, heightPx(44), () -> commit("."));
+        addButton(bottom, enterLabel(), 1.35f, heightPx(44), this::enter);
+        int bottomHeight = heightPx(44);
         for (int i = 0; i < bottom.getChildCount(); i++) {
             View child = bottom.getChildAt(i);
             LinearLayout.LayoutParams oldParams = (LinearLayout.LayoutParams) child.getLayoutParams();
@@ -227,20 +227,20 @@ public class ClubmojiImeService extends InputMethodService {
             LinearLayout row=new LinearLayout(this);
             row.setGravity(Gravity.CENTER);
             for(String key:keys) {
-                addButton(row,key,1,heightPx(58),()->{
+                addButton(row,key,1,heightPx(48),()->{
                     if("⌫".equals(key)) deleteOne();
                     else if("+*#".equals(key)) showPhoneSymbols();
                     else commit(key);
                 });
             }
-            root.addView(row,new LinearLayout.LayoutParams(-1,heightPx(62)));
+            root.addView(row,new LinearLayout.LayoutParams(-1,heightPx(52)));
         }
         LinearLayout bottom=new LinearLayout(this);
         bottom.setGravity(Gravity.CENTER);
-        addButton(bottom,"⌫",1,heightPx(50),this::deleteOne);
-        addButton(bottom,"🌐",1,heightPx(50),this::showLanguageMenu);
-        addButton(bottom,enterLabel(),1.4f,heightPx(50),this::enter);
-        root.addView(bottom,new LinearLayout.LayoutParams(-1,heightPx(56)));
+        addButton(bottom,"⌫",1,heightPx(44),this::deleteOne);
+        addButton(bottom,"🌐",1,heightPx(44),this::showLanguageMenu);
+        addButton(bottom,enterLabel(),1.4f,heightPx(44),this::enter);
+        root.addView(bottom,new LinearLayout.LayoutParams(-1,heightPx(48)));
     }
 
     private void showPhoneSymbols() {
@@ -430,7 +430,7 @@ public class ClubmojiImeService extends InputMethodService {
         while (start > 0 && Character.isLetter(text.charAt(start - 1))) start--;
         if (start == end) return;
         String prefix = text.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
-        if (prefix.length() < 2) return;
+        if (prefix.length() < 1) return;
         String[] words = {
             "ainda","agora","ajuda","amigo","amor","aplicativo","bola","bom","brasil","campeão",
             "campo","casa","clube","clubes","com","como","compartilhar","copa","corinthians",
@@ -465,7 +465,7 @@ public class ClubmojiImeService extends InputMethodService {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
         for (String suggestion : matches) {
-            addButton(row, suggestion, 1, 30, () -> {
+            addButton(row, suggestion, 1, heightPx(34), () -> {
                 InputConnection current = getCurrentInputConnection();
                 if (current != null) {
                     current.deleteSurroundingText(prefix.length(), 0);
@@ -474,7 +474,7 @@ public class ClubmojiImeService extends InputMethodService {
                 render();
             });
         }
-        root.addView(row, Math.min(1, root.getChildCount()), new LinearLayout.LayoutParams(-1, heightPx(32)));
+        root.addView(row, Math.min(1, root.getChildCount()), new LinearLayout.LayoutParams(-1, heightPx(38)));
     }
 
     private void renderClipboard() {
@@ -806,7 +806,7 @@ public class ClubmojiImeService extends InputMethodService {
         boolean caseChanged = false;
         if (upper && s.length() == 1 && Character.isLetter(s.charAt(0))) { upper = false; caseChanged = true; }
         if (".".equals(s) || "!".equals(s) || "?".equals(s)) { upper = true; caseChanged = true; }
-        if (caseChanged) render();
+        render();
     }
 
     private boolean isPasswordField() {
