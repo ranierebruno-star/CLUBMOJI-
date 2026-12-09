@@ -796,9 +796,12 @@ public class ClubmojiImeService extends InputMethodService {
             if ((prefixMatch || nearMatch) && !candidate.equalsIgnoreCase(prefix) && !matches.contains(candidate)) matches.add(candidate);
             if (matches.size() == 3) break;
         }
-        // Não sugerir palavras apenas parecidas: o corretor do sistema fornece alternativas ortográficas.
-        // Não exibe palavras aleatórias quando não há correspondência confiável.
-        // Uma barra vazia é melhor do que sugestões sem relação com o texto.
+        // Fallback local quando o corretor de texto do Android não está disponível.
+        // Só oferece uma correção se houver uma única palavra claramente próxima no dicionário.
+        if (matches.isEmpty() && normalizedPrefix.length() >= 4) {
+            String fallback = bestDictionaryCorrection(normalizedPrefix);
+            if (fallback != null && !fallback.equalsIgnoreCase(prefix)) matches.add(fallback);
+        }
         while (matches.size() < 3) matches.add("");
         // Reutiliza a barra e os três TextViews: não recria a hierarquia a cada tecla.
         if (suggestionRow == null || suggestionRow.getParent() != root) {
