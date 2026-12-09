@@ -19,7 +19,7 @@ public class ClubCrestProvider extends ContentProvider {
     @Override public String getType(Uri uri) { return "image/png"; }
     @Override public Cursor query(Uri uri, String[] projection, String selection, String[] args, String sortOrder) {
         MatrixCursor cursor = new MatrixCursor(new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE});
-        cursor.addRow(new Object[]{"clubmoji-sao-paulo.png", 0});
+        cursor.addRow(new Object[]{"clubmoji-spfc-demo-art.png", 0});
         return cursor;
     }
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
