@@ -107,7 +107,7 @@ public class ClubmojiImeService extends InputMethodService {
         SharedPreferences p = getSharedPreferences("clubmoji", MODE_PRIVATE);
         accent = p.getInt("accent", Color.rgb(0,170,220));
         keyBackground = p.getInt("key_background", Color.rgb(29,35,44));
-        keyBorder = p.getInt("key_border", keyBorder);
+        keyBorder = p.getInt("key_border", Color.rgb(48,58,70));
         language = p.getString("keyboard_language", "pt-BR");
         root.setBackgroundColor(p.getInt("background", Color.rgb(10,10,12)));
         int heightLevel = p.getInt("keyboard_height", 2);
@@ -523,7 +523,7 @@ public class ClubmojiImeService extends InputMethodService {
         int bg = (label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals(languageBadge()) || label.equals("↵")) ? accent : keyBackground;
         GradientDrawable keyShape = new GradientDrawable();
         keyShape.setColor(bg); keyShape.setCornerRadius(label.equals(languageBadge()) ? 20 : 12);
-        keyShape.setStroke(1, label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals(languageBadge()) || label.equals("↵") || label.equals("Ir") || label.equals("⌕") || label.equals("Enviar") || label.equals("OK") || label.equals("Próximo") ? accent : Color.rgb(48,58,70));
+        keyShape.setStroke(1, label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals(languageBadge()) || label.equals("↵") || label.equals("Ir") || label.equals("⌕") || label.equals("Enviar") || label.equals("OK") || label.equals("Próximo") ? accent : keyBorder);
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), keyShape, keyShape));
         b.setElevation(1.5f);
         b.setMinWidth(0); b.setMinimumWidth(0); b.setMinHeight(0); b.setMinimumHeight(0);
