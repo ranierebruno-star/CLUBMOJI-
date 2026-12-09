@@ -39,6 +39,8 @@ import android.widget.PopupMenu;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.CheckBox;
 import androidx.core.content.ContextCompat;
 import java.util.ArrayList;
 import org.json.JSONArray;
@@ -154,6 +156,7 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(toolbar, "☺", 1, heightPx(54), () -> { emoji = !emoji; football = false; clipboard = false; render(); });
         addButton(toolbar, "▤", 1, heightPx(54), () -> { if (isPasswordField()) { android.widget.Toast.makeText(this, "Área de transferência desativada em campos de senha.", android.widget.Toast.LENGTH_SHORT).show(); return; } clipboard = !clipboard; football = false; emoji = false; render(); });
         addButton(toolbar, "✦", 1, heightPx(54), this::showEditingTools);
+        addButton(toolbar, "⚙", 1, heightPx(54), this::showKeyboardSettings);
         addButton(toolbar, "🌐", 1, heightPx(54), this::showLanguageMenu);
         int heightLevel = Math.max(0, Math.min(8, getSharedPreferences("clubmoji", MODE_PRIVATE).getInt("keyboard_height", 3)));
         int toolbarHeight = heightPx(60);
@@ -388,6 +391,56 @@ public class ClubmojiImeService extends InputMethodService {
         }
         scroll.addView(content);
         pane.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
+    }
+
+    private void showKeyboardSettings() {
+        SharedPreferences prefs=getSharedPreferences("clubmoji",MODE_PRIVATE);
+        LinearLayout panel=new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(18),dp(8),dp(18),dp(4));
+        TextView intro=new TextView(this);
+        intro.setText("Ajuste o teclado sem sair da conversa. As mudanças são salvas neste aparelho.");
+        intro.setTextColor(Color.DKGRAY); intro.setTextSize(13);
+        panel.addView(intro,new LinearLayout.LayoutParams(-1,-2));
+        CheckBox suggestionsBox=new CheckBox(this);
+        suggestionsBox.setText("Mostrar sugestões de palavras");
+        suggestionsBox.setChecked(prefs.getBoolean("suggestions",true));
+        panel.addView(suggestionsBox);
+        CheckBox correctionBox=new CheckBox(this);
+        correctionBox.setText("Correção automática");
+        correctionBox.setChecked(prefs.getBoolean("auto_correct",true));
+        panel.addView(correctionBox);
+        CheckBox autoSpaceBox=new CheckBox(this);
+        autoSpaceBox.setText("Inserir espaço automaticamente");
+        autoSpaceBox.setChecked(prefs.getBoolean("auto_space",false));
+        panel.addView(autoSpaceBox);
+        CheckBox clipboardBox=new CheckBox(this);
+        clipboardBox.setText("Ativar área de transferência");
+        clipboardBox.setChecked(prefs.getBoolean("clipboard_enabled",true));
+        panel.addView(clipboardBox);
+        TextView heightLabel=new TextView(this);
+        heightLabel.setText("Altura do teclado");
+        heightLabel.setTextColor(Color.DKGRAY); heightLabel.setTextSize(13);
+        panel.addView(heightLabel);
+        SeekBar heightBar=new SeekBar(this);
+        heightBar.setMax(8);
+        heightBar.setProgress(Math.max(0,Math.min(8,prefs.getInt("keyboard_height",3))));
+        panel.addView(heightBar,new LinearLayout.LayoutParams(-1,dp(42)));
+        new AlertDialog.Builder(this)
+            .setTitle("⚙ Configurações do teclado")
+            .setView(panel)
+            .setNegativeButton("Cancelar",null)
+            .setPositiveButton("Salvar",(dialog,which)->{
+                prefs.edit()
+                    .putBoolean("suggestions",suggestionsBox.isChecked())
+                    .putBoolean("auto_correct",correctionBox.isChecked())
+                    .putBoolean("auto_space",autoSpaceBox.isChecked())
+                    .putBoolean("clipboard_enabled",clipboardBox.isChecked())
+                    .putInt("keyboard_height",heightBar.getProgress())
+                    .apply();
+                render();
+                android.widget.Toast.makeText(this,"Configurações salvas.",android.widget.Toast.LENGTH_SHORT).show();
+            }).show();
     }
 
     private void showEditingTools() {
