@@ -1210,6 +1210,8 @@ public class ClubmojiImeService extends InputMethodService {
                     || event.getActionMasked() == MotionEvent.ACTION_MOVE;
             });
             b.setOnLongClickListener(v -> {
+                InputConnection current = getCurrentInputConnection();
+                if (current != null) current.deleteSurroundingText(1, 0);
                 showAccentOptions(b, label);
                 return true;
             });
