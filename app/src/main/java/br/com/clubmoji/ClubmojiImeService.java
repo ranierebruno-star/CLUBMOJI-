@@ -712,6 +712,26 @@ public class ClubmojiImeService extends InputMethodService {
         if (language.equals("en-US")) words = new String[]{"about","after","all","also","and","are","because","best","can","club","football","game","good","hello","here","how","love","match","more","my","not","now","please","team","thanks","the","this","today","what","when","where","with","you"};
         else if (language.equals("es-ES")) words = new String[]{"ahora","amigo","amor","bien","campeón","campo","club","como","con","copa","deporte","día","equipo","está","fútbol","gol","gracias","hola","juego","mejor","mucho","para","porque","puede","quiero","selección","sí","también","tiempo","todo","torcida","vamos"};
         ArrayList<String> matches = new ArrayList<>();
+        // Sugestões de frases comuns: aparecem junto das sugestões de palavras.
+        String[] phrases = {
+            "bom dia", "boa tarde", "boa noite", "bom trabalho", "bom fim de semana",
+            "olá, tudo bem?", "olá, pessoal!", "olá, como vai?",
+            "pessoal, tudo bem?", "pessoal, como vocês estão?",
+            "tudo bem?", "tudo certo?", "como você está?", "como vai você?",
+            "muito obrigado!", "muito obrigada!", "por favor", "com licença",
+            " até mais!", "tenha um ótimo dia!", "fica com Deus!", "Deus abençoe!",
+            "estou bem, obrigado!", "estou bem, e você?", "pode me ajudar?",
+            "já estou a caminho", "chego em breve", " bom saber", "boa sorte!"
+        };
+        if (language.equals("en-US")) phrases = new String[]{"good morning", "good afternoon", "good evening", "hello, how are you?", "thank you very much", "please", "see you later"};
+        else if (language.equals("es-ES")) phrases = new String[]{"buenos días", "buenas tardes", "buenas noches", "hola, ¿cómo estás?", "muchas gracias", "por favor", "hasta luego"};
+        for (String phrase : phrases) {
+            String candidate = phrase.trim();
+            String normalizedCandidate = Normalizer.normalize(candidate, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(java.util.Locale.forLanguageTag(language));
+            boolean phraseMatch = !normalizedPrefix.isEmpty() && normalizedCandidate.startsWith(normalizedPrefix);
+            if (phraseMatch && !candidate.equalsIgnoreCase(prefix) && !matches.contains(candidate)) matches.add(candidate);
+            if (matches.size() == 3) break;
+        }
         String learnedRaw = getSharedPreferences("clubmoji", MODE_PRIVATE).getString("learned_words", "[]");
         try {
             JSONArray learned = new JSONArray(learnedRaw);
