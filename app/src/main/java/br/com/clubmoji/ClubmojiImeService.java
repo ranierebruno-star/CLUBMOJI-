@@ -458,7 +458,7 @@ public class ClubmojiImeService extends InputMethodService {
 
         String[] items;
         if ("Seleções".equals(category)) {
-            items = new String[]{"🇧🇷","🇦🇷","🇵🇹","🇫🇷","🇩🇪","🇪🇸","🏴","🇮🇹","🇺🇾","🇯🇵","🇲🇽","🇺🇸","🇳🇱","🇭🇷","🇲🇦","🇨🇴"};
+            items = new String[]{"🇧🇷","🇦🇷","🇵🇹","🇫🇷","🇩🇪","🇪🇸","🇬🇧","🇮🇹","🇺🇾","🇯🇵","🇲🇽","🇺🇸","🇳🇱","🇭🇷","🇲🇦","🇨🇴"};
         } else if ("Títulos".equals(category)) {
             items = new String[]{"🏆","🥇","🥈","🥉","🏅","🎖️","⚽","🔥"};
         } else if ("Torcida".equals(category)) {
