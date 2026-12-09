@@ -40,6 +40,8 @@ public class MainActivity extends Activity {
     private LinearLayout pageContent, root;
     // Retain all loaded crests so adding another symbol preserves earlier inline spans.
     private final java.util.Map<String, android.graphics.drawable.Drawable> loadedCrests = new java.util.HashMap<>();
+    private final java.util.Set<String> attemptedCrestLoads = new java.util.HashSet<>();
+    private static final java.util.regex.Pattern CLUBMOJI_TOKEN = java.util.regex.Pattern.compile(":clubmoji:([a-z0-9_]+):");
     private int accent=Color.rgb(0,190,220), page=0;
     private int bg=0xff070a0f,panel=0xff11161e,panel2=0xff171d27,muted=0xff97a3b2,line=0xff27313f,accent2=0xff148fa8,heroTop=0xff103344,keyBg=0xff1d232c,keyLine=0xff303a46;
     private static final int[][] PALETTES={
@@ -189,6 +191,7 @@ public class MainActivity extends Activity {
         step(setup,"02","Definir como teclado",selected()?"CLUBMOJI é seu teclado atual • tocar para trocar":"PENDENTE • toque para selecionar CLUBMOJI",()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
         LinearLayout test=card();test.addView(txt("EXPERIMENTE AGORA",10,accent,true));space(test,8);
         EditText field=new EditText(this);field.setTextColor(Color.WHITE);field.setHintTextColor(muted);field.setHint("Escreva e insira os emojis de clubes aqui");field.setTextSize(18);field.setMinLines(2);field.setPadding(dp(13),dp(14),dp(13),dp(14));field.setBackground(shape(keyBg,14,keyLine));test.addView(field);
+        installClubmojiInputPreview(field);
         space(test,10);
         LinearLayout clubEmojiRow=row();test.addView(clubEmojiRow);
         addDemoCrestButton(clubEmojiRow,field,"SÃO PAULO","spfc",0xff21151a,0xffc90025);
@@ -210,33 +213,49 @@ public class MainActivity extends Activity {
         parent.addView(button,params);
         button.setOnClickListener(v->insertClubTextGlyph(field,club));
     }
-    // App-local inline glyphs are drawn by the shared ReplacementSpan renderer.
-    // The original shortcode is retained in the EditText's underlying text.
-    private void insertClubTextGlyph(EditText field,String club){
-        int start=Math.max(0,field.getSelectionStart());
-        android.text.SpannableStringBuilder text=new android.text.SpannableStringBuilder(field.getText());
-        String token=":clubmoji:"+club+":";
-        text.insert(start,token);
-        field.setText(text,EditText.BufferType.SPANNABLE);
-        field.setSelection(Math.min(start+token.length(),field.length()));
-        // Load the crest locally, then ask the shared SDK to render its shortcode as an inline span.
+    // The preview also recognizes tokens typed or pasted with the CLUBMOJI keyboard.
+    // Spans are applied in-place so the IME composing text and cursor are not reset.
+    private void installClubmojiInputPreview(EditText field){
+        field.addTextChangedListener(new android.text.TextWatcher(){
+            @Override public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
+            @Override public void onTextChanged(CharSequence s,int start,int before,int count) {}
+            @Override public void afterTextChanged(android.text.Editable editable){
+                java.util.regex.Matcher matcher=CLUBMOJI_TOKEN.matcher(editable);
+                while(matcher.find()){
+                    String id=matcher.group(1);
+                    if(!("spfc".equals(id)||"flamengo".equals(id)||"palmeiras".equals(id)||"brasil".equals(id)))continue;
+                    if(!loadedCrests.containsKey(id)&&attemptedCrestLoads.add(id))loadCrestForPreview(field,id);
+                }
+                br.com.clubmoji.sdk.ClubmojiRenderer.renderEditable(field,loadedCrests);
+            }
+        });
+    }
+
+    private void loadCrestForPreview(EditText field,String club){
         new Thread(() -> {
             Bitmap bitmap=null;
-            try {
+            try{
                 Uri uri=Uri.parse("content://br.com.clubmoji.crestprovider/"+club+".png");
                 try(InputStream in=getContentResolver().openInputStream(uri)){if(in!=null)bitmap=BitmapFactory.decodeStream(in);}
-            } catch(Exception ignored) {}
+            }catch(Exception ignored){}
             final Bitmap loaded=bitmap;
             new Handler(Looper.getMainLooper()).post(() -> {
                 if(loaded!=null){
                     loadedCrests.put(club,new android.graphics.drawable.BitmapDrawable(getResources(),loaded));
-                    int selection=Math.max(0,field.getSelectionStart());
-                    android.text.SpannableStringBuilder rendered=br.com.clubmoji.sdk.ClubmojiRenderer.render(field.getText(),loadedCrests);
-                    field.setText(rendered,EditText.BufferType.SPANNABLE);
-                    field.setSelection(Math.min(selection,field.length()));
-                } else Toast.makeText(MainActivity.this,"Não foi possível carregar o escudo oficial agora.",Toast.LENGTH_SHORT).show();
+                    br.com.clubmoji.sdk.ClubmojiRenderer.renderEditable(field,loadedCrests);
+                }else{
+                    Toast.makeText(MainActivity.this,"Não foi possível carregar o escudo "+club+" agora. Verifique a conexão.",Toast.LENGTH_SHORT).show();
+                }
             });
         }).start();
+    }
+
+    // The shortcode remains the portable text representation; the SDK paints it inline here.
+    private void insertClubTextGlyph(EditText field,String club){
+        int start=Math.max(0,field.getSelectionStart());
+        String token=":clubmoji:"+club+":";
+        field.getText().insert(start,token);
+        field.setSelection(Math.min(start+token.length(),field.length()));
     }
     private final class ClubTextGlyphSpan extends ReplacementSpan{
         private final String club; private final int size; private Bitmap bitmap;
