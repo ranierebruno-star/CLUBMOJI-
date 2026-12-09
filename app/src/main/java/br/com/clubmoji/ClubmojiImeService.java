@@ -27,6 +27,7 @@ import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.SoundEffectConstants;
 import android.view.View;
+import android.view.MotionEvent;
 import android.view.inputmethod.EditorInfo;
 import android.text.InputType;
 import android.view.inputmethod.InputConnection;
@@ -52,6 +53,16 @@ import org.json.JSONArray;
 
 public class ClubmojiImeService extends InputMethodService {
     private final Handler suggestionHandler = new Handler(Looper.getMainLooper());
+    private boolean backspaceHeld = false;
+    private boolean backspaceRepeated = false;
+    private final Runnable backspaceRepeat = new Runnable() {
+        @Override public void run() {
+            if (!backspaceHeld) return;
+            backspaceRepeated = true;
+            deleteOne();
+            suggestionHandler.postDelayed(this, 45);
+        }
+    };
     private SpellCheckerSession spellCheckerSession;
     private String lastSpellRequest = "";
     private int spellRequestSequence = 0;
@@ -1125,7 +1136,28 @@ public class ClubmojiImeService extends InputMethodService {
         if (label.equals(languageBadge())) {
             b.setOnLongClickListener(v -> { showLanguageMenu(); return true; });
         } else if (label.equals("⌫")) {
-            b.setOnLongClickListener(v -> { deleteAllBeforeCursor(); return true; });
+            // Um toque apaga um caractere; manter pressionado inicia repetição contínua.
+            b.setOnTouchListener((v, event) -> {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        backspaceHeld = true;
+                        backspaceRepeated = false;
+                        suggestionHandler.removeCallbacks(backspaceRepeat);
+                        suggestionHandler.postDelayed(backspaceRepeat, 380);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        backspaceHeld = false;
+                        suggestionHandler.removeCallbacks(backspaceRepeat);
+                        if (!backspaceRepeated) v.performClick();
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        backspaceHeld = false;
+                        suggestionHandler.removeCallbacks(backspaceRepeat);
+                        return true;
+                    default:
+                        return true;
+                }
+            });
         } else if (label.length() == 1 && Character.isLetter(label.charAt(0))) {
             b.setOnLongClickListener(v -> {
                 showAccentOptions(b, label);
