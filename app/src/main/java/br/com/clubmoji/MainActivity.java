@@ -79,6 +79,7 @@ public class MainActivity extends Activity {
     }
     private void applyPalette(){
         int index=Math.max(1,Math.min(THEME_NAMES.length-1,prefs.getInt("theme_index",1)));
+        if(prefs.getInt("theme_index",1)!=index) prefs.edit().putInt("theme_index",index).apply();
         int[] p=PALETTES[index];accent=p[0];accent2=p[1];
         // Superfícies recebem a cor do clube, não apenas as letras e os botões.
         bg=mixColor(0xff080d14,p[0],0.24f);
