@@ -268,9 +268,9 @@ public class ClubmojiImeService extends InputMethodService {
         if (pendingSuggestionRefresh != null) suggestionHandler.removeCallbacks(pendingSuggestionRefresh);
         pendingSuggestionRefresh = () -> {
             pendingSuggestionRefresh = null;
-            refreshSuggestions();
+            renderSuggestions();
         };
-        suggestionHandler.postDelayed(pendingSuggestionRefresh, 45);
+        suggestionHandler.postDelayed(pendingSuggestionRefresh, 20);
     }
 
     @Override public void onFinishInputView(boolean finishingInput) {
@@ -812,7 +812,12 @@ public class ClubmojiImeService extends InputMethodService {
     private void refreshSuggestions() {
         if (root == null || isPasswordField()) return;
         if (!getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("suggestions", true)) return;
-        renderSuggestions();
+        if (pendingSuggestionRefresh != null) suggestionHandler.removeCallbacks(pendingSuggestionRefresh);
+        pendingSuggestionRefresh = () -> {
+            pendingSuggestionRefresh = null;
+            renderSuggestions();
+        };
+        suggestionHandler.postDelayed(pendingSuggestionRefresh, 20);
     }
 
     private void cancelAutomaticWordSeparator() { /* Espaçamento automático por tempo foi desativado permanentemente. */ }
@@ -1235,6 +1240,7 @@ public class ClubmojiImeService extends InputMethodService {
         cancelAutomaticWordSeparator();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
+        boolean previousUpper = upper;
 
         // Capitalização contextual: início do campo ou primeira letra após . ! ? (inclusive com espaços/quebras).
         // A regra é aplicada ao caractere que será inserido, mesmo se a tecla exibida estiver minúscula.
@@ -1242,7 +1248,6 @@ public class ClubmojiImeService extends InputMethodService {
                 && shouldCapitalizeAtCursor(ic)) {
             s = s.substring(0, 1).toUpperCase(java.util.Locale.forLanguageTag(language));
             upper = false;
-            render();
         }
 
         boolean wordBoundary = " ".equals(s) || (s.length() == 1 && ",.;:!?".contains(s));
@@ -1278,10 +1283,11 @@ public class ClubmojiImeService extends InputMethodService {
             render();
             return;
         }
-        boolean caseChanged = false;
-        if (s.length() == 1 && Character.isLetter(s.charAt(0))) { upper = false; caseChanged = true; }
-        if (sentenceEnd) { upper = true; caseChanged = true; }
-        if (caseChanged) render(); else refreshSuggestions();
+        if (s.length() == 1 && Character.isLetter(s.charAt(0))) upper = false;
+        if (sentenceEnd) upper = true;
+        // Recriar o teclado inteiro a cada letra deixa a digitação lenta.
+        // Só redesenha quando o estado visual do Shift realmente muda.
+        if (previousUpper != upper) render(); else refreshSuggestions();
     }
 
     private boolean shouldCapitalizeAtCursor(InputConnection ic) {
