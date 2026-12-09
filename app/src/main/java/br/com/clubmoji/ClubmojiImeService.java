@@ -1148,17 +1148,26 @@ public class ClubmojiImeService extends InputMethodService {
             return;
         }
 
-        // CLUBMOJI não envia PNGs como anexos: o produto pretende inserir um símbolo inline.
-        // Apps parceiros que integram o CLUBMOJI Renderer transformam este token no escudo.
-        // Em apps sem integração, o token permanece texto — não fingimos que é um emoji universal.
-        String token = ":clubmoji:" + id.toLowerCase(java.util.Locale.ROOT) + ":";
-        boolean inserted = ic.commitText(token, 1);
+        // Código privado CLUBMOJI (PUA): apps com o Renderer convertem o caractere no escudo inline.
+        // Não é Unicode Emoji oficial; apps sem integração podem exibir um glifo ausente.
+        final int codePoint;
+        switch (id.toLowerCase(java.util.Locale.ROOT)) {
+            case "spfc": codePoint = 0xE000; break;
+            case "flamengo": codePoint = 0xE001; break;
+            case "palmeiras": codePoint = 0xE002; break;
+            case "brasil": codePoint = 0xE003; break;
+            default:
+                android.widget.Toast.makeText(this, "Código CLUBMOJI ainda não cadastrado.", android.widget.Toast.LENGTH_SHORT).show();
+                return;
+        }
+        String symbol = new String(Character.toChars(codePoint));
+        boolean inserted = ic.commitText(symbol, 1);
         if (inserted) {
             android.widget.Toast.makeText(this,
-                    "Código do escudo inserido. A exibição como símbolo inline exige suporte CLUBMOJI no aplicativo.",
+                    "Código CLUBMOJI inserido. A exibição do escudo depende do suporte do aplicativo.",
                     android.widget.Toast.LENGTH_LONG).show();
         } else {
-            android.widget.Toast.makeText(this, "O aplicativo bloqueou a inserção de texto pelo teclado.", android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(this, "O aplicativo bloqueou a inserção do símbolo.", android.widget.Toast.LENGTH_LONG).show();
         }
         render();
     }
