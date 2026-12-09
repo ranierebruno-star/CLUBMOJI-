@@ -62,20 +62,20 @@ public class MainActivity extends Activity {
         LinearLayout brand=col();pad(brand,10,0,0,0);
         brand.addView(txt("CLUBMOJI",22,Color.WHITE,true));brand.addView(txt("SEU FUTEBOL. SUA IDENTIDADE.",9,muted,true));
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        TextView status=txt("●  BETA",10,accent,true);status.setContentDescription("Informações da versão de testes");status.setBackground(shape(0xff10232c,30,0));pad(status,12,8,12,8);status.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("CLUBMOJI • versão de testes").setMessage("Esta versão está em desenvolvimento. Algumas funções são básicas ou ainda estão planejadas. O catálogo de escudos e mascotes oficiais depende de licenciamento.").setPositiveButton("Entendi",null).show());header.addView(status);
+        TextView status=txt("●  BETA",10,accent,true);status.setContentDescription("Informações da versão de testes");status.setBackground(shape(panel2,30,accent2));pad(status,12,8,12,8);status.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("CLUBMOJI • versão de testes").setMessage("Esta versão está em desenvolvimento. Algumas funções são básicas ou ainda estão planejadas. O catálogo de escudos e mascotes oficiais depende de licenciamento.").setPositiveButton("Entendi",null).show());header.addView(status);
         root.addView(header);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
         pageContent=col();pad(pageContent,18,10,18,24);scroll.addView(pageContent);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         buildPage(selected);
-        LinearLayout bottom=row();bottom.setBackgroundColor(0xff0d121a);pad(bottom,8,7,8,10);
+        LinearLayout bottom=row();bottom.setBackground(shape(panel,0,accent2));pad(bottom,8,7,8,10);
         String[] icons={"⌂","✦","▦","◉"};
-        for(int i=0;i<TAB.length;i++){final int ix=i;LinearLayout item=col();item.setGravity(Gravity.CENTER);item.setBackground(ripple(i==selected?0xff17232d:0xff0d121a,14,0));item.setContentDescription(TAB[i]);TextView ic=txt(icons[i],21,i==selected?accent:muted,true);ic.setGravity(Gravity.CENTER);TextView label=txt(TAB[i],10,i==selected?Color.WHITE:muted,i==selected);label.setGravity(Gravity.CENTER);item.addView(ic);space(item,4);item.addView(label);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(56),1);lp.setMargins(dp(3),0,dp(3),0);bottom.addView(item,lp);item.setOnClickListener(v->showPage(ix));}
+        for(int i=0;i<TAB.length;i++){final int ix=i;LinearLayout item=col();item.setGravity(Gravity.CENTER);item.setBackground(ripple(i==selected?panel2:panel,14,0));item.setContentDescription(TAB[i]);TextView ic=txt(icons[i],21,i==selected?accent:muted,true);ic.setGravity(Gravity.CENTER);TextView label=txt(TAB[i],10,i==selected?Color.WHITE:muted,i==selected);label.setGravity(Gravity.CENTER);item.addView(ic);space(item,4);item.addView(label);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(56),1);lp.setMargins(dp(3),0,dp(3),0);bottom.addView(item,lp);item.setOnClickListener(v->showPage(ix));}
         root.addView(bottom);setContentView(root);
     }
     private void heading(String eyebrow,String title,String sub){TextView e=txt(eyebrow.toUpperCase(),10,accent,true);pageContent.addView(e);space(pageContent,8);pageContent.addView(txt(title,27,Color.WHITE,true));TextView d=txt(sub,13,muted,false);d.setLineSpacing(dp(3),1f);pad(d,0,7,0,18);pageContent.addView(d);}
     private LinearLayout card(){LinearLayout c=col();pad(c,16,16,16,16);c.setBackground(shape(panel,22,line));c.setElevation(dp(2));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);pageContent.addView(c,lp);return c;}
-    private TextView pill(String s,int color){TextView t=txt(s,9,color,true);t.setBackground(shape(0xff202a35,30,0));pad(t,9,6,9,6);return t;}
+    private TextView pill(String s,int color){TextView t=txt(s,9,color,true);t.setBackground(shape(panel2,30,accent2));pad(t,9,6,9,6);return t;}
     private void actionButton(LinearLayout parent,String label,Runnable action){TextView b=txt(label,12,Color.WHITE,true);b.setLetterSpacing(.06f);b.setGravity(Gravity.CENTER);pad(b,16,13,16,13);b.setBackground(gradient(accent,accent2,15));b.setElevation(dp(2));parent.addView(b,new LinearLayout.LayoutParams(-1,dp(50)));b.setOnClickListener(v->action.run());}
     private void buildPage(int p){if(p==0)home();else if(p==1)themes();else if(p==2)tools();else account();}
     private boolean enabled(){InputMethodManager imm=(InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);for(InputMethodInfo info:imm.getEnabledInputMethodList())if(info.getPackageName().equals(getPackageName()))return true;return false;}
@@ -154,7 +154,7 @@ public class MainActivity extends Activity {
     }
     private void account(){
         heading("Área do proprietário","Seu centro de controle.","Diagnóstico e manutenção local do CLUBMOJI neste aparelho.");
-        LinearLayout profile=card();profile.setBackground(gradient(0xff142a37,0xff151c29,22));TextView emblem=txt("◉",27,0xff8ae7f3,true);emblem.setGravity(Gravity.CENTER);emblem.setBackground(shape(0xff1c3c4a,18,0));profile.addView(emblem,new LinearLayout.LayoutParams(dp(54),dp(54)));space(profile,12);profile.addView(txt("Painel do proprietário",18,Color.WHITE,true));space(profile,5);profile.addView(txt("Bloqueio local básico. Este painel não é uma conta online nem substitui autenticação segura em servidor.",12,muted,false));space(profile,15);actionButton(profile,"ENTRAR NO PAINEL  →",()->openOwnerGate());
+        LinearLayout profile=card();profile.setBackground(gradient(heroTop,panel,22));TextView emblem=txt("◉",27,0xff8ae7f3,true);emblem.setGravity(Gravity.CENTER);emblem.setBackground(shape(0xff1c3c4a,18,0));profile.addView(emblem,new LinearLayout.LayoutParams(dp(54),dp(54)));space(profile,12);profile.addView(txt("Painel do proprietário",18,Color.WHITE,true));space(profile,5);profile.addView(txt("Bloqueio local básico. Este painel não é uma conta online nem substitui autenticação segura em servidor.",12,muted,false));space(profile,15);actionButton(profile,"ENTRAR NO PAINEL  →",()->openOwnerGate());
         LinearLayout info=card();info.addView(txt("ESTADO DO APLICATIVO",10,accent,true));space(info,10);statusLine(info,"Teclado habilitado",enabled());statusLine(info,"Teclado selecionado",selected());statusLine(info,"Catálogo oficial","Aguardando licenciamento");
         LinearLayout about=card();about.addView(txt("CLUBMOJI",14,Color.WHITE,true));space(about,5);about.addView(txt("Sua torcida. Sua identidade.\nVersão 0.5.2 • build de testes",11,muted,false));
     }
