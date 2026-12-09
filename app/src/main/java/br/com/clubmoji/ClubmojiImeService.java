@@ -1513,7 +1513,28 @@ public class ClubmojiImeService extends InputMethodService {
         ic.deleteSurroundingText(value.length()-start,0);
     }
 
-    private void deleteOne() { cancelAutomaticWordSeparator(); InputConnection ic=getCurrentInputConnection(); if(ic!=null) ic.deleteSurroundingTextInCodePoints(1,0); refreshSuggestions(); }
+    private void deleteOne() {
+        cancelAutomaticWordSeparator();
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null || isPasswordField()) return;
+        try {
+            ic.beginBatchEdit();
+            // Se existe uma seleção ativa, apagar substitui todo o intervalo selecionado.
+            // commitText vazio é mais compatível com InputConnection do que apagar apenas
+            // um caractere antes do cursor, que não afeta uma seleção.
+            CharSequence selected = ic.getSelectedText(0);
+            if (selected != null && selected.length() > 0) {
+                ic.commitText("", 1);
+            } else {
+                ic.deleteSurroundingTextInCodePoints(1, 0);
+            }
+        } catch (Exception ignored) {
+            // Não deixa uma falha pontual do editor travar o teclado.
+        } finally {
+            try { ic.endBatchEdit(); } catch (Exception ignored) { }
+        }
+        refreshSuggestions();
+    }
     private String enterLabel() {
         EditorInfo info=getCurrentInputEditorInfo();
         if(info==null) return "↵";
