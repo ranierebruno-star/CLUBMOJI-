@@ -53,6 +53,7 @@ public class ClubmojiImeService extends InputMethodService {
     private final Handler suggestionHandler = new Handler(Looper.getMainLooper());
     private SpellCheckerSession spellCheckerSession;
     private String lastSpellRequest = "";
+    private int spellRequestSequence = 0;
     private Runnable pendingSuggestionRefresh;
     private int lastSelectionStart = -1, lastSelectionEnd = -1;
     private LinearLayout root;
@@ -142,7 +143,7 @@ public class ClubmojiImeService extends InputMethodService {
                 @Override public void onGetSuggestions(SuggestionsInfo[] results) {
                     if (results == null || results.length == 0 || isPasswordField()) return;
                     SuggestionsInfo info = results[0];
-                    if (info == null) return;
+                    if (info == null || info.getSequence() != spellRequestSequence) return;
                     ArrayList<String> alternatives = new ArrayList<>();
                     for (int i = 0; i < info.getSuggestionsCount() && alternatives.size() < 3; i++) {
                         String candidate = info.getSuggestionAt(i);
@@ -159,7 +160,8 @@ public class ClubmojiImeService extends InputMethodService {
     private void requestSystemSuggestions(String word) {
         if (spellCheckerSession == null || word == null || word.length() < 2 || isPasswordField()) return;
         lastSpellRequest = word;
-        try { spellCheckerSession.getSuggestions(new TextInfo(word), 5); } catch (Exception ignored) { }
+        int sequence = ++spellRequestSequence;
+        try { spellCheckerSession.getSuggestions(new TextInfo(word, 0, sequence), 5); } catch (Exception ignored) { }
     }
 
     private void applySystemSuggestions(ArrayList<String> alternatives, String requestedWord) {
