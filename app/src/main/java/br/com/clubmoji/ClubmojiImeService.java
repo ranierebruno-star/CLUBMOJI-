@@ -60,8 +60,6 @@ public class ClubmojiImeService extends InputMethodService {
     private int lastSelectionStart = -1, lastSelectionEnd = -1;
     private LinearLayout root;
     private LinearLayout suggestionRow;
-    private final Handler autoSeparatorHandler = new Handler(Looper.getMainLooper());
-    private Runnable pendingAutoSeparator;
     private boolean symbols = false, football = false, clipboard = false, emoji = false, upper = true, settingsOpen = false;
     private String category = "Brasil";
     private String language = "pt-BR";
@@ -227,7 +225,7 @@ public class ClubmojiImeService extends InputMethodService {
                 int cursor = value.length(), wordStart = cursor;
                 while (wordStart > 0 && Character.isLetter(value.charAt(wordStart - 1))) wordStart--;
                 current.deleteSurroundingText(cursor - wordStart, 0);
-                current.commitText(candidate + " ", 1);
+                current.commitText(candidate, 1);
                 rememberWord(candidate);
                 refreshSuggestions();
             });
@@ -746,7 +744,7 @@ public class ClubmojiImeService extends InputMethodService {
                 int wordStart = cursor;
                 while (wordStart > 0 && Character.isLetter(value.charAt(wordStart - 1))) wordStart--;
                 current.deleteSurroundingText(cursor - wordStart, 0);
-                current.commitText(chosen + " ", 1);
+                current.commitText(chosen, 1);
                 rememberWord(chosen);
                 refreshSuggestions();
             });
@@ -763,32 +761,7 @@ public class ClubmojiImeService extends InputMethodService {
         renderSuggestions();
     }
 
-    private void scheduleAutomaticWordSeparator() {
-        SharedPreferences prefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
-        if (isPasswordField() || !prefs.getBoolean("auto_word_separator", false)) return;
-        if (pendingAutoSeparator != null) autoSeparatorHandler.removeCallbacks(pendingAutoSeparator);
-        pendingAutoSeparator = () -> {
-            InputConnection current = getCurrentInputConnection();
-            if (current == null || isPasswordField()) return;
-            CharSequence before = current.getTextBeforeCursor(2, 0);
-            CharSequence after = current.getTextAfterCursor(1, 0);
-            if (before == null || before.length() == 0) return;
-            char last = before.charAt(before.length() - 1);
-            if (Character.isLetter(last) && (after == null || after.length() == 0 || !Character.isWhitespace(after.charAt(0)))) {
-                correctCurrentWord(current);
-                current.commitText(" ", 1);
-                refreshSuggestions();
-            }
-        };
-        autoSeparatorHandler.postDelayed(pendingAutoSeparator, 650);
-    }
-
-    private void cancelAutomaticWordSeparator() {
-        if (pendingAutoSeparator != null) {
-            autoSeparatorHandler.removeCallbacks(pendingAutoSeparator);
-            pendingAutoSeparator = null;
-        }
-    }
+    private void cancelAutomaticWordSeparator() { /* Espaçamento automático por tempo foi desativado permanentemente. */ }
 
     private void renderClipboard() {
         TextView title = new TextView(this);
