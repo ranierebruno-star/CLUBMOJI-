@@ -107,7 +107,7 @@ public class MainActivity extends Activity {
         tool(live,"⌨","Digitação QWERTY","Teclas, números, símbolos, acentos e comandos básicos","Disponível",0xff58d6a0);
         tool(live,"⚽","Painel de futebol","Atalhos de símbolos e categorias temáticas","Básico",0xffffc66d);
         tool(live,"▤","Área de transferência","Histórico local de textos copiados","Básico",0xffffc66d);
-        tool(live,"✦","Escudos e figurinhas oficiais","Catálogo visual depende de imagens autorizadas e licenças","Em construção",0xffffc66d);
+        tool(live,"🇧🇷","Bandeiras de seleções","Emojis Unicode de seleções com inserção direta; escudos e mascotes oficiais seguem em desenvolvimento/licenciamento","Básico",0xffffc66d);
         tool(live,"🎙","Ditado por voz","Reconhecimento de fala do Android, conforme disponibilidade do aparelho","Disponível",0xff58d6a0);
         tool(live,"☺","Painel de emojis","Emojis organizados por categorias e inserção direta","Disponível",0xff58d6a0);
         tool(live,"⇢","Digitação por gesto e tradução","Ainda dependem de mecanismo e integração próprios","Planejado",muted);
@@ -120,7 +120,7 @@ public class MainActivity extends Activity {
         heading("Área do proprietário","Controle do CLUBMOJI.","Ferramentas locais de manutenção e diagnóstico deste aparelho.");
         LinearLayout profile=card();profile.setBackground(gradient(0xff142a37,0xff151c29,22));TextView emblem=txt("◉",27,0xff8ae7f3,true);emblem.setGravity(Gravity.CENTER);emblem.setBackground(shape(0xff1c3c4a,18,0));profile.addView(emblem,new LinearLayout.LayoutParams(dp(54),dp(54)));space(profile,12);profile.addView(txt("Painel do proprietário",18,Color.WHITE,true));space(profile,5);profile.addView(txt("Acesso protegido por PIN local. A administração remota exige servidor autenticado.",12,muted,false));space(profile,15);actionButton(profile,"ENTRAR NO PAINEL  →",()->openOwnerGate());
         LinearLayout info=card();info.addView(txt("ESTADO DO APLICATIVO",10,accent,true));space(info,10);statusLine(info,"Teclado habilitado",enabled());statusLine(info,"Teclado selecionado",selected());statusLine(info,"Catálogo oficial","Aguardando licenciamento");
-        LinearLayout about=card();about.addView(txt("CLUBMOJI",14,Color.WHITE,true));space(about,5);about.addView(txt("Sua torcida. Sua identidade.\nVersão 0.4.0 • build de testes",11,muted,false));
+        LinearLayout about=card();about.addView(txt("CLUBMOJI",14,Color.WHITE,true));space(about,5);about.addView(txt("Sua torcida. Sua identidade.\nVersão 0.5.0 • build de testes",11,muted,false));
     }
     private void statusLine(LinearLayout p,String name,boolean ok){LinearLayout r=row();r.addView(txt(name,12,Color.WHITE,false),new LinearLayout.LayoutParams(0,-2,1));r.addView(pill(ok?"OK":"PENDENTE",ok?0xff58d6a0:0xffffc66d));pad(r,0,dp(7),0,dp(7));p.addView(r);}
     private void statusLine(LinearLayout p,String name,String value){LinearLayout r=row();r.addView(txt(name,12,Color.WHITE,false),new LinearLayout.LayoutParams(0,-2,1));r.addView(txt(value,10,muted,true));pad(r,0,dp(7),0,dp(7));p.addView(r);}
