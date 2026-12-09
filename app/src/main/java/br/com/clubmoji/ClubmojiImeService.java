@@ -697,7 +697,7 @@ public class ClubmojiImeService extends InputMethodService {
         String prefix = text.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
         String normalizedPrefix = Normalizer.normalize(prefix, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
         String[] words = {
-            "ainda","agora","ajuda","amigo","amor","aplicativo","automaticamente","bola","bom","brasil","campeão","corrigido","correção","correções","sugestão","sugestões","palavras","olá","errada","errado","escrever","escrevo","escrevi","escrevendo","escrito","escrita","escreveu",
+            "ainda","agora","ajuda","amigo","amor","aplicativo","automaticamente","bola","bom","brasil","campeão","corrigido","correção","correções","sugestão","sugestões","palavras","olá","errada","errado","escrever","escrevo","escrevi","escrevendo","escrito","escrita","escreveu","pessoal","pessoas","pessoa","pessoalmente",
             "campo","casa","clube","clubes","com","como","compartilhar","copa","corinthians",
             "de","dia","digitar","do","dos","e","ela","ele","em","emoji","escudo","está","estou",
             "eu","fazer","futebol","gente","gol","hoje","isso","jogo","jogador","mais","melhor",
@@ -1204,6 +1204,13 @@ public class ClubmojiImeService extends InputMethodService {
             while (startWord > 0 && Character.isLetter(current.charAt(startWord - 1))) startWord--;
             if (startWord < endWord) completedWord = current.substring(startWord, endWord);
         }
+        // "Tudo bem?" após uma saudação é uma pergunta mesmo sem o usuário digitar o sinal.
+        if (" ".equals(s) && shouldAutoQuestion(ic)) {
+            ic.commitText("? ", 1);
+            upper = true;
+            render();
+            return;
+        }
         boolean sentenceEnd = ".".equals(s) || "!".equals(s) || "?".equals(s);
         boolean autoSpace = getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_space", true);
         if (sentenceEnd || (s.length() == 1 && ",;:".contains(s) && autoSpace)) {
@@ -1217,6 +1224,15 @@ public class ClubmojiImeService extends InputMethodService {
         if (".".equals(s) || "!".equals(s) || "?".equals(s)) { upper = true; caseChanged = true; }
         // Não inserir espaços por temporizador: isso interrompe palavras e altera o cursor.
         if (caseChanged) render(); else refreshSuggestions();
+    }
+
+    private boolean shouldAutoQuestion(InputConnection ic) {
+        if (ic == null || !"pt-BR".equals(language)) return false;
+        CharSequence before = ic.getTextBeforeCursor(100, 0);
+        if (before == null) return false;
+        String text = before.toString().trim().toLowerCase(java.util.Locale.forLanguageTag(language));
+        // Só aplica ao padrão de saudação/pergunta reconhecido; não transforma qualquer "tudo bem" em pergunta.
+        return text.matches("(?s).*(?:^|[.!?]\\s*)(?:olá[, ]*)?(?:pessoal[, ]*)?tudo bem$");
     }
 
     private void correctCurrentWord(InputConnection ic) {
