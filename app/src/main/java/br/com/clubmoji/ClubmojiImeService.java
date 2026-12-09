@@ -166,16 +166,15 @@ public class ClubmojiImeService extends InputMethodService {
                         pendingBoundaryWord = null;
                         int attributes = info.getSuggestionsAttributes();
                         boolean inDictionary = (attributes & SuggestionsInfo.RESULT_ATTR_IN_THE_DICTIONARY) != 0;
-                        boolean looksLikeTypo = (attributes & SuggestionsInfo.RESULT_ATTR_LOOKS_LIKE_TYPO) != 0;
                         if (!inDictionary && info.getSuggestionsCount() > 0) {
                             String candidate = info.getSuggestionAt(0);
                             if (candidate != null && !candidate.trim().isEmpty()
-                                    && !candidate.equalsIgnoreCase(boundaryOriginal)
-                                    && (looksLikeTypo || info.getSuggestionsCount() > 0)) {
+                                    && !candidate.equalsIgnoreCase(boundaryOriginal)) {
                                 final String original = boundaryOriginal;
                                 suggestionHandler.postDelayed(() -> applyBoundarySpellCorrection(original, candidate), 60);
                             }
                         }
+                        return;
                     }
                     ArrayList<String> alternatives = new ArrayList<>();
                     for (int i = 0; i < info.getSuggestionsCount() && alternatives.size() < 3; i++) {
