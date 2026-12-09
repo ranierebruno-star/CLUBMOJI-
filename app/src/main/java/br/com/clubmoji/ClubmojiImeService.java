@@ -54,6 +54,8 @@ public class ClubmojiImeService extends InputMethodService {
     private SpellCheckerSession spellCheckerSession;
     private String lastSpellRequest = "";
     private int spellRequestSequence = 0;
+    private int pendingBoundarySequence = -1;
+    private String pendingBoundaryWord = null;
     private Runnable pendingSuggestionRefresh;
     private int lastSelectionStart = -1, lastSelectionEnd = -1;
     private LinearLayout root;
@@ -143,7 +145,18 @@ public class ClubmojiImeService extends InputMethodService {
                 @Override public void onGetSuggestions(SuggestionsInfo[] results) {
                     if (results == null || results.length == 0 || isPasswordField()) return;
                     SuggestionsInfo info = results[0];
-                    if (info == null || info.getSequence() != spellRequestSequence) return;
+                    if (info == null || (info.getSequence() != spellRequestSequence && info.getSequence() != pendingBoundarySequence)) return;
+                    if (info.getSequence() == pendingBoundarySequence) {
+                        String completedWord = pendingBoundaryWord;
+                        pendingBoundarySequence = -1;
+                        pendingBoundaryWord = null;
+                        if ((info.getSuggestionsAttributes() & SuggestionsInfo.RESULT_ATTR_LOOKS_LIKE_TYPO) != 0 && info.getSuggestionsCount() > 0) {
+                            String candidate = info.getSuggestionAt(0);
+                            if (candidate != null && !candidate.equalsIgnoreCase(completedWord)) {
+                                suggestionHandler.post(() -> applyBoundarySpellCorrection(completedWord, candidate));
+                            }
+                        }
+                    }
                     ArrayList<String> alternatives = new ArrayList<>();
                     for (int i = 0; i < info.getSuggestionsCount() && alternatives.size() < 3; i++) {
                         String candidate = info.getSuggestionAt(i);
@@ -155,6 +168,37 @@ public class ClubmojiImeService extends InputMethodService {
                 @Override public void onGetSentenceSuggestions(android.view.textservice.SentenceSuggestionsInfo[] results) { }
             }, true);
         } catch (Exception ignored) { spellCheckerSession = null; }
+    }
+
+    private void requestBoundarySpellCheck(String word) {
+        if (spellCheckerSession == null || word == null || word.length() < 2 || isPasswordField()) return;
+        pendingBoundaryWord = word;
+        int sequence = ++spellRequestSequence;
+        pendingBoundarySequence = sequence;
+        try { spellCheckerSession.getSuggestions(new TextInfo(word, 0, sequence), 5); }
+        catch (Exception ignored) { pendingBoundarySequence = -1; pendingBoundaryWord = null; }
+    }
+
+    private void applyBoundarySpellCorrection(String original, String candidate) {
+        if (isPasswordField() || original == null || candidate == null) return;
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        CharSequence before = ic.getTextBeforeCursor(64, 0);
+        if (before == null) return;
+        String value = before.toString();
+        int end = value.length();
+        while (end > 0 && Character.isWhitespace(value.charAt(end - 1))) end--;
+        int wordEnd = end;
+        if (wordEnd > 0 && ",.;:!?".indexOf(value.charAt(wordEnd - 1)) >= 0) wordEnd--;
+        int wordStart = wordEnd;
+        while (wordStart > 0 && Character.isLetter(value.charAt(wordStart - 1))) wordStart--;
+        if (!value.substring(wordStart, wordEnd).equalsIgnoreCase(original)) return;
+        if (wordStart > 0 && Character.isLetter(value.charAt(wordStart - 1))) return;
+        String replacement = candidate;
+        if (Character.isUpperCase(value.charAt(wordStart))) replacement = replacement.substring(0,1).toUpperCase(java.util.Locale.forLanguageTag(language)) + replacement.substring(1);
+        ic.deleteSurroundingText(wordEnd - wordStart, 0);
+        ic.commitText(replacement, 1);
+        rememberWord(replacement);
     }
 
     private void requestSystemSuggestions(String word) {
@@ -1143,12 +1187,24 @@ public class ClubmojiImeService extends InputMethodService {
         cancelAutomaticWordSeparator();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
-        if (" ".equals(s) || (s.length() == 1 && ",.;:!?".contains(s))) correctCurrentWord(ic);
+        boolean wordBoundary = " ".equals(s) || (s.length() == 1 && ",.;:!?".contains(s));
+        if (wordBoundary) correctCurrentWord(ic);
+        String completedWord = null;
+        if (wordBoundary) {
+            CharSequence beforeWord = ic.getTextBeforeCursor(48, 0);
+            String current = beforeWord == null ? "" : beforeWord.toString();
+            int endWord = current.length();
+            while (endWord > 0 && Character.isWhitespace(current.charAt(endWord - 1))) endWord--;
+            int startWord = endWord;
+            while (startWord > 0 && Character.isLetter(current.charAt(startWord - 1))) startWord--;
+            if (startWord < endWord) completedWord = current.substring(startWord, endWord);
+        }
         if (s.length() == 1 && ",.;:!?".contains(s) && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_space", true)) {
             CharSequence after = ic.getTextAfterCursor(1, 0);
             if (after == null || after.length() == 0 || after.charAt(0) != ' ') ic.commitText(s + " ", 1);
             else ic.commitText(s, 1);
         } else { ic.commitText(s, 1); }
+        if (completedWord != null) requestBoundarySpellCheck(completedWord);
         boolean caseChanged = false;
         if (upper && s.length() == 1 && Character.isLetter(s.charAt(0))) { upper = false; caseChanged = true; }
         if (".".equals(s) || "!".equals(s) || "?".equals(s)) { upper = true; caseChanged = true; }
@@ -1270,7 +1326,7 @@ public class ClubmojiImeService extends InputMethodService {
                     case "tecnica": return "técnica";
                     case "tecnico": return "técnico";
                     case "musica": return "música";
-                    case " historia": return "história";
+                    case "historia": return "história";
                     case "familia": return "família";
                     case "necessario": return "necessário";
                     case "necessaria": return "necessária";
