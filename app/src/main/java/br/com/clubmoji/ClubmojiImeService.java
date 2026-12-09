@@ -234,7 +234,7 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(bottom,"⌫",1,50,this::deleteOne);
         addButton(bottom,"🌐",1,50,this::showLanguageMenu);
         addButton(bottom,enterLabel(),1.4f,50,this::enter);
-        root.addView(bottom,new LinearLayout.LayoutParams(-1,56));
+        root.addView(bottom,new LinearLayout.LayoutParams(-1,heightPx(56)));
     }
 
     private void showPhoneSymbols() {
@@ -253,7 +253,7 @@ public class ClubmojiImeService extends InputMethodService {
         heading.setTextSize(13);
         heading.setTypeface(null, Typeface.BOLD);
         heading.setGravity(Gravity.CENTER);
-        root.addView(heading, new LinearLayout.LayoutParams(-1, 38));
+        root.addView(heading, new LinearLayout.LayoutParams(-1, heightPx(38)));
         String[][] groups = {
             {"😀","😃","😄","😁","😎","🥹","😂","🤣","😍","🤩","😢","😭"},
             {"⚽","🏆","🥇","🥈","🥉","🏟️","🥅","📣","🚩","🔥","⭐","💚"},
@@ -264,11 +264,11 @@ public class ClubmojiImeService extends InputMethodService {
         LinearLayout tabs = new LinearLayout(this);
         for (int i=0;i<names.length;i++) {
             final int group=i;
-            addButton(tabs,names[i],1,38,()->renderEmojiGroup(group));
+            addButton(tabs,names[i],1,heightPx(38),()->renderEmojiGroup(group));
         }
-        root.addView(tabs,new LinearLayout.LayoutParams(-1,42));
+        root.addView(tabs,new LinearLayout.LayoutParams(-1,heightPx(42)));
         LinearLayout bottom = new LinearLayout(this);
-        addButton(bottom,"ABC  Voltar",1,42,()->{emoji=false;render();});
+        addButton(bottom,"ABC  Voltar",1,heightPx(42),()->{emoji=false;render();});
         root.addView(bottom);
         renderEmojiGroup(1);
     }
@@ -289,7 +289,7 @@ public class ClubmojiImeService extends InputMethodService {
             row.setGravity(Gravity.CENTER);
             for(int j=i;j<Math.min(i+4,items.length);j++){
                 final String value=items[j];
-                addButton(row,value,1,52,()->commit(value));
+                addButton(row,value,1,heightPx(52),()->commit(value));
             }
             root.addView(row,3+(i/4),new LinearLayout.LayoutParams(-1,56));
         }
@@ -483,40 +483,46 @@ public class ClubmojiImeService extends InputMethodService {
 
     private String currentThemeMark() { int i=getSharedPreferences("clubmoji",MODE_PRIVATE).getInt("theme_index",0); String[] marks={"⚽","SPFC","CRF","SEP","🇧🇷","🇦🇷","RM","FCB","MC","◈","IM","J"}; return marks[Math.max(0,Math.min(marks.length-1,i))]; }
 
+    private float keyboardHeightScale() {
+        int level=Math.max(0,Math.min(6,getSharedPreferences("clubmoji",MODE_PRIVATE).getInt("keyboard_height",4)));
+        return 0.78f + level*0.075f;
+    }
+    private int heightPx(int base) { return Math.max(dp(24),Math.round(dp(base)*keyboardHeightScale())); }
+
     private void renderFootball() {
         TextView heading = new TextView(this);
         heading.setText("CLUBMOJI  •  ESCUDOS EMOJI");
         heading.setTextColor(Color.WHITE); heading.setTypeface(null, Typeface.BOLD); heading.setGravity(Gravity.CENTER);
-        root.addView(heading, new LinearLayout.LayoutParams(-1, 38));
+        root.addView(heading, new LinearLayout.LayoutParams(-1, heightPx(38)));
         LinearLayout tabs = new LinearLayout(this);
-        addButton(tabs,"Brasil",1,38,()->{category="Brasil";render();});
-        addButton(tabs,"Internacional",1,38,()->{category="Internacional";render();});
-        root.addView(tabs,new LinearLayout.LayoutParams(-1,42));
+        addButton(tabs,"Brasil",1,heightPx(38),()->{category="Brasil";render();});
+        addButton(tabs,"Internacional",1,heightPx(38),()->{category="Internacional";render();});
+        root.addView(tabs,new LinearLayout.LayoutParams(-1,heightPx(42)));
         TextView sub = new TextView(this);
         sub.setText("PRIMEIRO CLUBMOJI • BRASIL");
         sub.setTextColor(accent); sub.setTextSize(10); sub.setTypeface(null,Typeface.BOLD); sub.setGravity(Gravity.CENTER);
-        root.addView(sub,new LinearLayout.LayoutParams(-1,28));
+        root.addView(sub,new LinearLayout.LayoutParams(-1,heightPx(28)));
         LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER);
         SpfcCrestView crest = new SpfcCrestView(this);
         crest.setContentDescription("Escudo do São Paulo Futebol Clube");
         crest.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), new GradientDrawable(){ {setColor(keyBackground);setCornerRadius(dp(18));setStroke(dp(1),accent);} }, null));
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(104),dp(118)); cp.setMargins(dp(8),dp(4),dp(8),dp(4));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(heightPx(104),heightPx(118)); cp.setMargins(dp(8),dp(4),dp(8),dp(4));
         row.addView(crest,cp);
         crest.setOnClickListener(v -> insertSpfcCrest());
-        root.addView(row,new LinearLayout.LayoutParams(-1,dp(128)));
+        root.addView(row,new LinearLayout.LayoutParams(-1,heightPx(128)));
         TextView name = new TextView(this);
         name.setText("SÃO PAULO FC  •  SPFC");
         name.setTextColor(Color.WHITE); name.setTextSize(13); name.setTypeface(null,Typeface.BOLD); name.setGravity(Gravity.CENTER);
-        root.addView(name,new LinearLayout.LayoutParams(-1,dp(24)));
+        root.addView(name,new LinearLayout.LayoutParams(-1,heightPx(24)));
         TextView hint = new TextView(this);
         hint.setText("Toque no escudo para inserir como imagem na conversa. O aplicativo de destino precisa aceitar imagens enviadas pelo teclado.");
         hint.setTextColor(Color.LTGRAY); hint.setTextSize(10); hint.setGravity(Gravity.CENTER); hint.setPadding(dp(10),dp(4),dp(10),dp(4));
-        root.addView(hint,new LinearLayout.LayoutParams(-1,dp(48)));
+        root.addView(hint,new LinearLayout.LayoutParams(-1,heightPx(48)));
         TextView status = new TextView(this);
         status.setText("1 ESCUDO DISPONÍVEL  •  PRÓXIMOS CLUBES EM DESENVOLVIMENTO");
         status.setTextColor(accentSecondary); status.setTextSize(9); status.setGravity(Gravity.CENTER);
-        root.addView(status,new LinearLayout.LayoutParams(-1,dp(26)));
-        LinearLayout back=new LinearLayout(this); addButton(back,"ABC  Voltar ao teclado",1,42,()->{football=false;render();}); root.addView(back);
+        root.addView(status,new LinearLayout.LayoutParams(-1,heightPx(26)));
+        LinearLayout back=new LinearLayout(this); addButton(back,"ABC  Voltar ao teclado",1,heightPx(42),()->{football=false;render();}); root.addView(back);
         applyKeyboardWidth();
     }
 
