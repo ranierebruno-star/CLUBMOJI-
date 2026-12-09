@@ -138,8 +138,8 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(toolbar, "▤", 1, 44, () -> { if (isPasswordField()) { android.widget.Toast.makeText(this, "Área de transferência desativada em campos de senha.", android.widget.Toast.LENGTH_SHORT).show(); return; } clipboard = !clipboard; football = false; emoji = false; render(); });
         addButton(toolbar, "✦", 1, 44, this::showEditingTools);
         addButton(toolbar, "🌐", 1, 44, this::showLanguageMenu);
-        int heightLevel = Math.max(0, Math.min(6, getSharedPreferences("clubmoji", MODE_PRIVATE).getInt("keyboard_height", 4)));
-        int toolbarHeight = 34 + heightLevel * 2;
+        int heightLevel = Math.max(0, Math.min(8, getSharedPreferences("clubmoji", MODE_PRIVATE).getInt("keyboard_height", 6)));
+        int toolbarHeight = heightPx(38);
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, toolbarHeight));
 
         if (football) { renderFootball(); applyOneHandLayout(); return; }
@@ -153,7 +153,7 @@ public class ClubmojiImeService extends InputMethodService {
         if (keyboardPrefs.getBoolean("suggestions", true)) renderSuggestions();
         if (keyboardPrefs.getBoolean("number_row", false)) addKeyRow("1234567890", 34 + heightLevel * 2);
         if (!symbols) {
-            int keyHeight = 60 + heightLevel * 3;
+            int keyHeight = heightPx(62);
             addKeyRow(upper ? "QWERTYUIOP" : "qwertyuiop", keyHeight);
             addKeyRow(upper ? (language.equals("es-ES") ? "ASDFGHJKLÑ" : "ASDFGHJKL") : (language.equals("es-ES") ? "asdfghjklñ" : "asdfghjkl"), keyHeight);
             LinearLayout row = new LinearLayout(this);
@@ -180,7 +180,7 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(bottom, languageBadge(), 4, 52, () -> commit(" "));
         addButton(bottom, ".", .7f, 52, () -> commit("."));
         addButton(bottom, enterLabel(), 1.1f, 52, this::enter);
-        int bottomHeight = 48 + heightLevel * 2;
+        int bottomHeight = heightPx(52);
         for (int i = 0; i < bottom.getChildCount(); i++) {
             View child = bottom.getChildAt(i);
             LinearLayout.LayoutParams oldParams = (LinearLayout.LayoutParams) child.getLayoutParams();
@@ -492,8 +492,8 @@ public class ClubmojiImeService extends InputMethodService {
     private String currentThemeMark() { int i=getSharedPreferences("clubmoji",MODE_PRIVATE).getInt("theme_index",0); String[] marks={"⚽","SPFC","CRF","SEP","🇧🇷","🇦🇷","RM","FCB","MC","◈","IM","J"}; return marks[Math.max(0,Math.min(marks.length-1,i))]; }
 
     private float keyboardHeightScale() {
-        int level=Math.max(0,Math.min(6,getSharedPreferences("clubmoji",MODE_PRIVATE).getInt("keyboard_height",4)));
-        return 0.88f + level*0.035f;
+        int level=Math.max(0,Math.min(8,getSharedPreferences("clubmoji",MODE_PRIVATE).getInt("keyboard_height",6)));
+        return 0.92f + level*0.105f;
     }
     private int heightPx(int base) { return Math.max(dp(24),Math.round(dp(base)*keyboardHeightScale())); }
 
