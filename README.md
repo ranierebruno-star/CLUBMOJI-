@@ -46,3 +46,9 @@ APK de desenvolvimento é gerado em `app/build/outputs/apk/debug/`.
 ## Direitos de uso
 
 Escudos, marcas, mascotes e imagens de clubes, seleções e competições devem ser adicionados somente após avaliação de direitos autorais, marcas e permissões de uso aplicáveis.
+
+## Renderização inline — nova arquitetura em desenvolvimento
+
+O projeto agora inclui o módulo `sdk/` com o CLUBMOJI Renderer. Apps Android que integrem explicitamente o SDK podem transformar tokens como `:clubmoji:spfc:` em escudos inline dentro de seus próprios TextViews, usando ReplacementSpan. Consulte [sdk/README.md](sdk/README.md) e [docs/COMPATIBILITY_ARCHITECTURE.md](docs/COMPATIBILITY_ARCHITECTURE.md).
+
+**Limite importante:** isso não ativa escudos dentro de WhatsApp, Instagram, ChatGPT ou outros apps automaticamente. Cada app precisa integrar o SDK. O teclado Android não pode obrigar apps de terceiros a carregar fontes ou renderizadores externos. O caractere PUA testado anteriormente não é um emoji universal.
