@@ -845,7 +845,7 @@ public class ClubmojiImeService extends InputMethodService {
             paste.setAllCaps(false); paste.setTextSize(12); paste.setMaxLines(2);
             paste.setGravity(Gravity.CENTER_VERTICAL);
             paste.setOnClickListener(v -> commit(item));
-            paste.setOnLongClickListener(v -> { unpinText(item); render(); return true; });
+            paste.setOnLongClickListener(v -> { showClipboardItemMenu(paste, item, true); return true; });
             root.addView(paste,new LinearLayout.LayoutParams(-1,heightPx(48)));
         }
 
@@ -891,6 +891,7 @@ public class ClubmojiImeService extends InputMethodService {
             paste.setAllCaps(false); paste.setTextSize(12); paste.setMaxLines(2);
             paste.setGravity(Gravity.CENTER_VERTICAL);
             paste.setOnClickListener(v -> commit(item));
+            paste.setOnLongClickListener(v -> { showClipboardItemMenu(paste, item, false); return true; });
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,heightPx(48));
             lp.bottomMargin=dp(2); root.addView(paste,lp);
         }
@@ -902,6 +903,35 @@ public class ClubmojiImeService extends InputMethodService {
         });
         addButton(actions, "Voltar", 1, heightPx(42), () -> { clipboard = false; render(); });
         root.addView(actions);
+    }
+
+    private void showClipboardItemMenu(View anchor, String value, boolean pinned) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        if (pinned) menu.getMenu().add("Desafixar texto");
+        else menu.getMenu().add("Fixar texto");
+        menu.getMenu().add("Copiar novamente");
+        menu.getMenu().add("Excluir item");
+        menu.setOnMenuItemClickListener(item -> {
+            String action = item.getTitle().toString();
+            if (action.equals("Fixar texto")) pinText(value);
+            else if (action.equals("Desafixar texto")) unpinText(value);
+            else if (action.equals("Copiar novamente")) {
+                ClipboardManager cm = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("CLUBMOJI", value));
+            } else if (action.equals("Excluir item")) {
+                if (pinned) unpinText(value);
+                else {
+                    ArrayList<String> history = readClipboardHistory();
+                    history.remove(value);
+                    JSONArray json = new JSONArray();
+                    for (String entry : history) json.put(entry);
+                    getSharedPreferences("clubmoji", MODE_PRIVATE).edit().putString("clipboard_history", json.toString()).apply();
+                }
+            }
+            render();
+            return true;
+        });
+        menu.show();
     }
 
     private void showPinTextDialog() {
@@ -972,7 +1002,7 @@ public class ClubmojiImeService extends InputMethodService {
         ArrayList<String> items = readClipboardHistory();
         items.remove(value);
         items.add(0, value);
-        while (items.size() > 8) items.remove(items.size() - 1);
+        while (items.size() > 50) items.remove(items.size() - 1);
         JSONArray json = new JSONArray();
         for (String item : items) json.put(item);
         getSharedPreferences("clubmoji", MODE_PRIVATE).edit().putString("clipboard_history", json.toString()).apply();
