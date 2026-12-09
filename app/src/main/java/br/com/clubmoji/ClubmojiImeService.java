@@ -1152,7 +1152,7 @@ public class ClubmojiImeService extends InputMethodService {
         boolean caseChanged = false;
         if (upper && s.length() == 1 && Character.isLetter(s.charAt(0))) { upper = false; caseChanged = true; }
         if (".".equals(s) || "!".equals(s) || "?".equals(s)) { upper = true; caseChanged = true; }
-        if (s.length() == 1 && Character.isLetter(s.charAt(0))) scheduleAutomaticWordSeparator();
+        // Não inserir espaços por temporizador: isso interrompe palavras e altera o cursor.
         if (caseChanged) render(); else refreshSuggestions();
     }
 
@@ -1161,7 +1161,11 @@ public class ClubmojiImeService extends InputMethodService {
         SharedPreferences prefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
         if (!prefs.getBoolean("auto_correct", true)) return;
         CharSequence before = ic.getTextBeforeCursor(48, 0);
+        CharSequence after = ic.getTextAfterCursor(1, 0);
         if (before == null || before.length() == 0) return;
+        // Se há uma letra imediatamente depois do cursor, ele está no meio da palavra.
+        // Nunca corrigir nem separar um fragmento nessa posição.
+        if (after != null && after.length() > 0 && Character.isLetter(after.charAt(0))) return;
         String typed = before.toString();
         int end = typed.length();
         // Ignore spaces inserted by the optional automatic separator and correct the last complete word.
@@ -1271,6 +1275,8 @@ public class ClubmojiImeService extends InputMethodService {
                     case "situacao": return "situação";
                     case "versao": return "versão";
                     case "sugstao": return "sugestão";
+                    case "funvionar": return "funcionar";
+                    case "quanndo": return "quando";
                     case "sugestao": return "sugestão";
                     case "virgula": return "vírgula";
                     case "nqo": return "não";
