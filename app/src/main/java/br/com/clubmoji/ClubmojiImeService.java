@@ -112,8 +112,8 @@ public class ClubmojiImeService extends InputMethodService {
         keyBorder = p.getInt("key_border", Color.rgb(48,58,70));
         language = p.getString("keyboard_language", "pt-BR");
         root.setBackgroundColor(surfaceBackground);
-        int heightLevel = p.getInt("keyboard_height", 2);
-        root.setPadding(5, 3 + heightLevel * 2, 5, 3 + heightLevel * 2);
+        int heightLevel = Math.max(0, Math.min(6, p.getInt("keyboard_height", 4)));
+        root.setPadding(5, 4, 5, 4);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
     }
 
@@ -144,7 +144,7 @@ public class ClubmojiImeService extends InputMethodService {
         if (keyboardPrefs.getBoolean("suggestions", true)) renderSuggestions();
         if (keyboardPrefs.getBoolean("number_row", true)) addKeyRow("1234567890", 48);
         if (!symbols) {
-            int keyHeight = 52 + keyboardPrefs.getInt("keyboard_height", 2) * 3;
+            int keyHeight = 50 + Math.max(0, Math.min(6, keyboardPrefs.getInt("keyboard_height", 4))) * 7;
             addKeyRow(upper ? "QWERTYUIOP" : "qwertyuiop", keyHeight);
             addKeyRow(upper ? (language.equals("es-ES") ? "ASDFGHJKLÑ" : "ASDFGHJKL") : (language.equals("es-ES") ? "asdfghjklñ" : "asdfghjkl"), keyHeight);
             LinearLayout row = new LinearLayout(this);
@@ -171,9 +171,29 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(bottom, languageBadge(), 4, 52, () -> commit(" "));
         addButton(bottom, ".", .7f, 52, () -> commit("."));
         addButton(bottom, enterLabel(), 1.1f, 52, this::enter);
-        root.addView(bottom, new LinearLayout.LayoutParams(-1, 58 + keyboardPrefs.getInt("keyboard_height", 2) * 2));
+        root.addView(bottom, new LinearLayout.LayoutParams(-1, 58 + Math.max(0, Math.min(6, keyboardPrefs.getInt("keyboard_height", 4))) * 5));
+        applyKeyboardWidth();
         applyOneHandLayout();
     }
+
+    private void applyKeyboardWidth() {
+        if (root == null) return;
+        SharedPreferences p = getSharedPreferences("clubmoji", MODE_PRIVATE);
+        int percent = Math.max(60, Math.min(100, p.getInt("keyboard_width", 100)));
+        int available = getResources().getDisplayMetrics().widthPixels - dp(10);
+        int target = Math.max(dp(240), available * percent / 100);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        for (int i = 0; i < root.getChildCount(); i++) {
+            View child = root.getChildAt(i);
+            if (child.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) child.getLayoutParams();
+                lp.width = target;
+                child.setLayoutParams(lp);
+            }
+        }
+    }
+
+    private int dp(float value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
 
     private boolean isNumericInput() {
         EditorInfo info=getCurrentInputEditorInfo();
