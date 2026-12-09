@@ -647,7 +647,7 @@ public class ClubmojiImeService extends InputMethodService {
         while (start > 0 && Character.isLetter(text.charAt(start - 1))) start--;
         String prefix = text.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
         String[] words = {
-            "ainda","agora","ajuda","amigo","amor","aplicativo","automaticamente","bola","bom","brasil","campeão","corrigido","correção","sugestão","sugestões","palavras",
+            "ainda","agora","ajuda","amigo","amor","aplicativo","automaticamente","bola","bom","brasil","campeão","corrigido","correção","sugestão","sugestões","palavras","escrever","escrevo","escrevi","escrevendo","escrito","escrita","escreveu",
             "campo","casa","clube","clubes","com","como","compartilhar","copa","corinthians",
             "de","dia","digitar","do","dos","e","ela","ele","em","emoji","escudo","está","estou",
             "eu","fazer","futebol","gente","gol","hoje","isso","jogo","jogador","mais","melhor",
@@ -1246,7 +1246,6 @@ public class ClubmojiImeService extends InputMethodService {
             default:
                 switch (word) {
                     case "nao": return "não";
-                    case "obg": return "obrigado";
                     case "voce": return "você";
                     case "voces": return "vocês";
                     case "tambem": return "também";
@@ -1254,19 +1253,15 @@ public class ClubmojiImeService extends InputMethodService {
                     case "alguem": return "alguém";
                     case "facil": return "fácil";
                     case "possivel": return "possível";
-                    case "ultimos": return "últimos";
                     case "dificil": return "difícil";
                     case "proximo": return "próximo";
                     case "proxima": return "próxima";
-                    case "ja": return "já";
                     case "coracao": return "coração";
                     case "informacao": return "informação";
                     case "aplicacao": return "aplicação";
                     case "acao": return "ação";
                     case "situacao": return "situação";
                     case "versao": return "versão";
-                    case "numero": return "número";
-                    case "ultimo": return "último";
                     case "sugstao": return "sugestão";
                     case "sugestao": return "sugestão";
                     case "paavra": return "palavra";
