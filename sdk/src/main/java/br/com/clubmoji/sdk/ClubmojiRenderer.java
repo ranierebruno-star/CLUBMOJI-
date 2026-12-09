@@ -28,26 +28,39 @@ public final class ClubmojiRenderer {
      */
     public static SpannableStringBuilder render(CharSequence source, Map<String, Drawable> crests) {
         SpannableStringBuilder result = new SpannableStringBuilder(source == null ? "" : source);
-        // Re-rendering a TextView after another crest loads must replace old spans,
-        // not stack duplicate ReplacementSpans over the same shortcode ranges.
-        CrestSpan[] previous = result.getSpans(0, result.length(), CrestSpan.class);
-        for (CrestSpan span : previous) result.removeSpan(span);
-        if (crests == null || crests.isEmpty()) return result;
-        Matcher matcher = TOKEN.matcher(result);
-        while (matcher.find()) {
-            Drawable drawable = crests.get(matcher.group(1));
-            if (drawable != null) {
-                result.setSpan(new CrestSpan(copyDrawable(drawable)), matcher.start(), matcher.end(),
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
-        }
+        applySpans(result, crests);
         return result;
+    }
+
+    /**
+     * Applies spans directly to an existing editable field without replacing its text.
+     * This preserves the cursor and avoids interrupting the keyboard's composing region.
+     */
+    public static void renderEditable(android.widget.EditText target, Map<String, Drawable> crests) {
+        if (target == null) throw new IllegalArgumentException("EditText obrigatório");
+        android.text.Editable editable = target.getText();
+        if (editable == null) return;
+        applySpans(editable, crests);
     }
 
     /** Applies rendered content to a TextView owned by the integrating app. */
     public static void renderInto(TextView target, CharSequence source, Map<String, Drawable> crests) {
         if (target == null) throw new IllegalArgumentException("TextView obrigatório");
         target.setText(render(source, crests), TextView.BufferType.SPANNABLE);
+    }
+
+    private static void applySpans(android.text.Spannable text, Map<String, Drawable> crests) {
+        CrestSpan[] previous = text.getSpans(0, text.length(), CrestSpan.class);
+        for (CrestSpan span : previous) text.removeSpan(span);
+        if (crests == null || crests.isEmpty() || text.length() == 0) return;
+        Matcher matcher = TOKEN.matcher(text);
+        while (matcher.find()) {
+            Drawable drawable = crests.get(matcher.group(1));
+            if (drawable != null) {
+                text.setSpan(new CrestSpan(copyDrawable(drawable)), matcher.start(), matcher.end(),
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
     }
 
     private static Drawable copyDrawable(Drawable source) {
