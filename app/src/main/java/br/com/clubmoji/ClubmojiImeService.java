@@ -680,7 +680,7 @@ public class ClubmojiImeService extends InputMethodService {
         ic.deleteSurroundingText(value.length()-start,0);
     }
 
-    private void deleteOne() { InputConnection ic=getCurrentInputConnection(); if(ic!=null) ic.deleteSurroundingText(1,0); }
+    private void deleteOne() { InputConnection ic=getCurrentInputConnection(); if(ic!=null) ic.deleteSurroundingTextInCodePoints(1,0); }
     private String enterLabel() {
         EditorInfo info=getCurrentInputEditorInfo();
         if(info==null) return "↵";
