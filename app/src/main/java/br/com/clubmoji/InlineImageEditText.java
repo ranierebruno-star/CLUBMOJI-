@@ -30,11 +30,17 @@ public class InlineImageEditText extends EditText {
                     info.requestPermission();
                 }
                 Uri uri = info.getContentUri();
+                if (uri == null) return false;
                 try (InputStream stream = getContext().getContentResolver().openInputStream(uri)) {
+                    if (stream == null) return false;
                     Drawable image = Drawable.createFromStream(stream, uri.toString());
                     if (image == null) return false;
-                    ((MainActivity)getContext()).showReceivedImage(image);
-                    Toast.makeText(getContext(), "Imagem recebida pelo campo de teste!", Toast.LENGTH_LONG).show();
+                    if (getContext() instanceof MainActivity) {
+                        ((MainActivity)getContext()).showReceivedImage(image);
+                        Toast.makeText(getContext(), "Imagem recebida pelo campo de teste!", Toast.LENGTH_LONG).show();
+                    }
+                } finally {
+                    try { info.releasePermission(); } catch (Exception ignored) { }
                 }
                 return true;
             } catch (Exception e) {
