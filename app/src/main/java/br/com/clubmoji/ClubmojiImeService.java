@@ -292,13 +292,14 @@ public class ClubmojiImeService extends InputMethodService {
         row.setPadding(dp(8), dp(3), dp(8), dp(3));
         addClubEmoji(row, "spfc", "São Paulo FC");
         addClubEmoji(row, "flamengo", "Flamengo");
-        root.addView(row, 4, new LinearLayout.LayoutParams(-1, heightPx(76)));
+        root.addView(row, 4, new LinearLayout.LayoutParams(-1, heightPx(58)));
     }
 
     private void addClubEmoji(LinearLayout parent, String id, String name) {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER);
+        item.setContentDescription("Inserir escudo de " + name + " como conteúdo inline em aplicativo compatível");
         GradientDrawable tile = new GradientDrawable();
         tile.setColor(keyBackground);
         tile.setCornerRadius(dp(10));
@@ -310,15 +311,8 @@ public class ClubmojiImeService extends InputMethodService {
 
         ImageView image = new ImageView(this);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        image.setContentDescription("Emoji do escudo de " + name);
-        item.addView(image, new LinearLayout.LayoutParams(dp(36), dp(38)));
-
-        TextView label = new TextView(this);
-        label.setText(name);
-        label.setTextColor(Color.WHITE);
-        label.setTextSize(9);
-        label.setGravity(Gravity.CENTER);
-        item.addView(label, new LinearLayout.LayoutParams(-1, heightPx(18)));
+        image.setContentDescription("Escudo de " + name);
+        item.addView(image, new LinearLayout.LayoutParams(dp(30), dp(30)));
 
         Uri uri = Uri.parse("content://br.com.clubmoji.crestprovider/" + id + ".png");
         new Thread(() -> {
@@ -332,7 +326,7 @@ public class ClubmojiImeService extends InputMethodService {
                     image.setImageBitmap(result);
                     item.setOnClickListener(v -> insertClubCrest(id, name));
                 } else {
-                    label.setText(name + " • indisponível");
+                    image.setContentDescription("Escudo de " + name + " indisponível");
                 }
             });
         }, "clubmoji-emoji-" + id).start();
