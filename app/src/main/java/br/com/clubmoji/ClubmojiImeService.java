@@ -10,6 +10,8 @@ import android.content.IntentFilter;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -111,9 +113,9 @@ public class ClubmojiImeService extends InputMethodService {
         keyBackground = p.getInt("key_background", Color.rgb(29,35,44));
         keyBorder = p.getInt("key_border", Color.rgb(48,58,70));
         language = p.getString("keyboard_language", "pt-BR");
-        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            new int[]{surfaceBackground, keyBackground, surfaceBackground}));
-        int heightLevel = Math.max(0, Math.min(6, p.getInt("keyboard_height", 4)));
+        int themeIndex = Math.max(0, Math.min(11, p.getInt("theme_index", 0)));
+        String[] themeMarks = {"CM","SPFC","CRF","SEP","BR","ARG","RM","FCB","MC","CM","INT","JUV"};
+        root.setBackground(new KeyboardWallpaperDrawable(surfaceBackground, keyBackground, accent, themeMarks[themeIndex]));
         root.setPadding(5, 4, 5, 4);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
     }
@@ -768,4 +770,44 @@ public class ClubmojiImeService extends InputMethodService {
         if(action==EditorInfo.IME_ACTION_GO || action==EditorInfo.IME_ACTION_SEARCH || action==EditorInfo.IME_ACTION_SEND || action==EditorInfo.IME_ACTION_DONE || action==EditorInfo.IME_ACTION_NEXT) ic.performEditorAction(action);
         else ic.commitText("\n",1);
     }
+    private static class KeyboardWallpaperDrawable extends android.graphics.drawable.Drawable {
+        private final GradientDrawable base;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int accentColor;
+        private final String mark;
+        KeyboardWallpaperDrawable(int background, int surface, int accent, String mark) {
+            this.base = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{background, surface, background});
+            this.accentColor = accent;
+            this.mark = mark;
+        }
+        @Override public void draw(Canvas canvas) {
+            android.graphics.Rect bounds = getBounds();
+            base.setBounds(bounds);
+            base.draw(canvas);
+            float w = bounds.width(), h = bounds.height();
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1f, w * 0.008f));
+            paint.setColor(accentColor);
+            paint.setAlpha(16);
+            float radius = Math.min(w, h) * 0.30f;
+            canvas.drawCircle(w * 0.78f, h * 0.48f, radius, paint);
+            canvas.drawCircle(w * 0.78f, h * 0.48f, radius * 0.78f, paint);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
+            paint.setTextSize(Math.min(w * 0.17f, h * 0.24f));
+            paint.setAlpha(19);
+            canvas.drawText(mark, w * 0.78f, h * 0.54f, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1f, w * 0.004f));
+            paint.setAlpha(12);
+            canvas.drawLine(w * 0.48f, 0, w, h * 0.72f, paint);
+            paint.setAlpha(255);
+        }
+        @Override public void setAlpha(int alpha) { base.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) { base.setColorFilter(filter); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
 }
