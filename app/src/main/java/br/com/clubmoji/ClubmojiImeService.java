@@ -1258,6 +1258,36 @@ public class ClubmojiImeService extends InputMethodService {
             default:
                 switch (word) {
                     case "nao": return "não";
+                    case "horrivel": return "horrível";
+                    case "util": return "útil";
+                    case "inutil": return "inútil";
+                    case "rapido": return "rápido";
+                    case "rapida": return "rápida";
+                    case "ultimo": return "último";
+                    case "ultima": return "última";
+                    case "numero": return "número";
+                    case "publico": return "público";
+                    case "tecnica": return "técnica";
+                    case "tecnico": return "técnico";
+                    case "musica": return "música";
+                    case " historia": return "história";
+                    case "familia": return "família";
+                    case "necessario": return "necessário";
+                    case "necessaria": return "necessária";
+                    case "basico": return "básico";
+                    case "basica": return "básica";
+                    case "impossivel": return "impossível";
+                    case "memoria": return "memória";
+                    case "propria": return "própria";
+                    case "proprio": return "próprio";
+                    case "maquina": return "máquina";
+                    case "pagina": return "página";
+                    case "ja": return "já";
+                    case "ate": return "até";
+                    case "so": return "só";
+                    case "configuracao": return "configuração";
+                    case "configuracoes": return "configurações";
+                    case "automaticamente": return "automaticamente";
                     case "voce": return "você";
                     case "voces": return "vocês";
                     case "tambem": return "também";
