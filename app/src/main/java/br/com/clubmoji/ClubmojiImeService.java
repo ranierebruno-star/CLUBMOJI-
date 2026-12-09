@@ -1143,7 +1143,7 @@ public class ClubmojiImeService extends InputMethodService {
         cancelAutomaticWordSeparator();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
-        if (" ".equals(s)) correctCurrentWord(ic);
+        if (" ".equals(s) || (s.length() == 1 && ",.;:!?".contains(s))) correctCurrentWord(ic);
         if (s.length() == 1 && ",.;:!?".contains(s) && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_space", true)) {
             CharSequence after = ic.getTextAfterCursor(1, 0);
             if (after == null || after.length() == 0 || after.charAt(0) != ' ') ic.commitText(s + " ", 1);
@@ -1206,7 +1206,7 @@ public class ClubmojiImeService extends InputMethodService {
     private boolean isProtectedPortugueseForm(String word) {
         if (!"pt-BR".equals(language) || word == null) return false;
         switch (word) {
-            case "teclado": case "teclados": case "palavra": case "palavras":
+            case "teclado": case "teclados": case "palavra": case "palavras": case "melhorar":
             case "escrevo": case "escrevi": case "escrever": case "escrevendo":
             case "escrito": case "escrita": case "escreveu": case "escreveram":
             case "corrijo": case "corrige": case "corrigi": case "corrigir":
@@ -1268,6 +1268,10 @@ public class ClubmojiImeService extends InputMethodService {
                     case "versao": return "versão";
                     case "sugstao": return "sugestão";
                     case "sugestao": return "sugestão";
+                    case "virgula": return "vírgula";
+                    case "acentuacao": return "acentuação";
+                    case "automatico": return "automático";
+                    case "automatica": return "automática";
                     case "paavra": return "palavra";
                     case "paavras": return "palavras";
                     case "corrififo": return "corrigido";
