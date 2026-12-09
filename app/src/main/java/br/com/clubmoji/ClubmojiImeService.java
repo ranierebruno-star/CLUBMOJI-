@@ -1148,33 +1148,17 @@ public class ClubmojiImeService extends InputMethodService {
             return;
         }
 
-        // Primeira tentativa: imagem inline nos editores Android que aceitam commitContent.
-        if (android.os.Build.VERSION.SDK_INT >= 25) {
-            try {
-                Uri uri = Uri.parse("content://br.com.clubmoji.crestprovider/" + id + ".png");
-                ClipDescription description = new ClipDescription("Escudo " + name, new String[]{"image/png"});
-                InputContentInfo content = new InputContentInfo(uri, description, null);
-                boolean accepted = ic.commitContent(content, InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
-                if (accepted) {
-                    android.widget.Toast.makeText(this, "Escudo enviado ao campo de mensagem.", android.widget.Toast.LENGTH_SHORT).show();
-                    render();
-                    return;
-                }
-            } catch (Exception ignored) {
-                // Alguns editores rejeitam conteúdo de imagem; tenta o formato textual interoperável abaixo.
-            }
-        }
-
-        // Fallback universal de texto: não é um emoji visual, mas evita caractere PUA quebrado.
-        // Apps com o CLUBMOJI Renderer transformam este token em escudo inline.
+        // CLUBMOJI não envia PNGs como anexos: o produto pretende inserir um símbolo inline.
+        // Apps parceiros que integram o CLUBMOJI Renderer transformam este token no escudo.
+        // Em apps sem integração, o token permanece texto — não fingimos que é um emoji universal.
         String token = ":clubmoji:" + id.toLowerCase(java.util.Locale.ROOT) + ":";
         boolean inserted = ic.commitText(token, 1);
         if (inserted) {
             android.widget.Toast.makeText(this,
-                    "Este campo não aceita imagem inline. Inserimos " + token + "; o escudo visual depende de suporte CLUBMOJI no aplicativo.",
+                    "Código do escudo inserido. A exibição como símbolo inline exige suporte CLUBMOJI no aplicativo.",
                     android.widget.Toast.LENGTH_LONG).show();
         } else {
-            android.widget.Toast.makeText(this, "O aplicativo bloqueou a inserção de imagem e texto pelo teclado.", android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(this, "O aplicativo bloqueou a inserção de texto pelo teclado.", android.widget.Toast.LENGTH_LONG).show();
         }
         render();
     }
