@@ -1239,6 +1239,16 @@ public class ClubmojiImeService extends InputMethodService {
         cancelAutomaticWordSeparator();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
+
+        // Capitalização contextual: início do campo ou primeira letra após . ! ? (inclusive com espaços/quebras).
+        // A regra é aplicada ao caractere que será inserido, mesmo se a tecla exibida estiver minúscula.
+        if (s != null && s.length() == 1 && Character.isLetter(s.charAt(0))
+                && shouldCapitalizeAtCursor(ic)) {
+            s = s.substring(0, 1).toUpperCase(java.util.Locale.forLanguageTag(language));
+            upper = false;
+            render();
+        }
+
         boolean wordBoundary = " ".equals(s) || (s.length() == 1 && ",.;:!?".contains(s));
         if (wordBoundary) correctCurrentWord(ic);
         String completedWord = null;
@@ -1265,21 +1275,32 @@ public class ClubmojiImeService extends InputMethodService {
             if (after == null || after.length() == 0 || !Character.isWhitespace(after.charAt(0))) ic.commitText(s + " ", 1);
             else ic.commitText(s, 1);
         } else { ic.commitText(s, 1); }
-        // Solicita correção automática após inserir o separador, quando o texto já está confirmado no editor.
         if (wordBoundary && completedWord != null) requestBoundarySpellCheck(completedWord);
-        // Ao concluir "tudo bem" em uma saudação, inserir o ponto de interrogação imediatamente.
         if (s.length() == 1 && Character.isLetter(s.charAt(0)) && shouldAutoQuestionNow(ic)) {
             ic.commitText("?", 1);
             upper = true;
             render();
             return;
         }
-        // A correção automática fica restrita ao dicionário seguro; sugestões do sistema são manuais.
         boolean caseChanged = false;
-        if (upper && s.length() == 1 && Character.isLetter(s.charAt(0))) { upper = false; caseChanged = true; }
-        if (".".equals(s) || "!".equals(s) || "?".equals(s)) { upper = true; caseChanged = true; }
-        // Não inserir espaços por temporizador: isso interrompe palavras e altera o cursor.
+        if (s.length() == 1 && Character.isLetter(s.charAt(0))) { upper = false; caseChanged = true; }
+        if (sentenceEnd) { upper = true; caseChanged = true; }
         if (caseChanged) render(); else refreshSuggestions();
+    }
+
+    private boolean shouldCapitalizeAtCursor(InputConnection ic) {
+        if (ic == null || isPasswordField()) return false;
+        CharSequence before = ic.getTextBeforeCursor(256, 0);
+        if (before == null || before.length() == 0) return true;
+        String text = before.toString();
+        int i = text.length() - 1;
+        // Pular espaços depois de pontuação ou quebra de linha.
+        while (i >= 0 && Character.isWhitespace(text.charAt(i))) i--;
+        if (i < 0) return true;
+        char previous = text.charAt(i);
+        if (previous == '.' || previous == '!' || previous == '?' || previous == '\\n' || previous == '\\r') return true;
+        // Início de campo após apenas espaços também conta como início de frase.
+        return false;
     }
 
     private boolean shouldAutoQuestionNow(InputConnection ic) {
