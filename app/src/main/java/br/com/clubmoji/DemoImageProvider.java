@@ -18,10 +18,11 @@ import java.io.IOException;
 public class DemoImageProvider extends ContentProvider {
     @Override public boolean onCreate() { return true; }
 
-    @Override public String getType(Uri uri) { return "image/png"; }
+    @Override public String getType(Uri uri) { return uri != null && "demo".equals(uri.getLastPathSegment()) ? "image/png" : null; }
 
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        if (!"demo".equals(uri.getPathSegments().get(0))) throw new FileNotFoundException("Imagem nao encontrada");
+        if (uri == null || uri.getPathSegments().size() != 1 || !"demo".equals(uri.getPathSegments().get(0))) throw new FileNotFoundException("Imagem nao encontrada");
+        if (mode == null || !mode.startsWith("r")) throw new FileNotFoundException("Apenas leitura e permitida");
         try {
             ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
             new Thread(() -> {
