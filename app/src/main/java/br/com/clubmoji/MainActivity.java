@@ -58,7 +58,8 @@ public class MainActivity extends Activity {
     private static final String[] THEME_NAMES={"Aurora","São Paulo","Flamengo","Palmeiras","Brasil","Argentina","Real Madrid","Barcelona","Manchester City","Carbono","Inter","Juventus"};
     private static final int[] THEME_COLORS={0xff00bedc,0xffe32636,0xffed1c24,0xff168b52,0xff20a65a,0xff75bde8,0xfff2c230,0xffb51f36,0xff62b7e8,0xffb9c4d0,0xff1684c7,0xfff4f4f4};
 
-    @Override public void onCreate(Bundle state){super.onCreate(state);prefs=getSharedPreferences("clubmoji",MODE_PRIVATE);accent=prefs.getInt("accent",THEME_COLORS[0]);showPage(0);}
+    @Override public void onCreate(Bundle state){super.onCreate(state);prefs=getSharedPreferences("clubmoji",MODE_PRIVATE);accent=prefs.getInt("accent",THEME_COLORS[0]);showPage(getIntent().getBooleanExtra("open_keyboard_settings",false)?1:0);}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(prefs!=null&&intent.getBooleanExtra("open_keyboard_settings",false))showPage(1);}
     @Override protected void onResume(){super.onResume();if(prefs!=null)showPage(page);}
     private GradientDrawable shape(int color,int radius,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
     private GradientDrawable gradient(int a,int b,int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{a,b});d.setCornerRadius(dp(radius));return d;}
