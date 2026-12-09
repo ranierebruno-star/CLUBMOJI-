@@ -139,7 +139,7 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(toolbar, "✦", 1, 44, this::showEditingTools);
         addButton(toolbar, "🌐", 1, 44, this::showLanguageMenu);
         int heightLevel = Math.max(0, Math.min(6, getSharedPreferences("clubmoji", MODE_PRIVATE).getInt("keyboard_height", 4)));
-        int toolbarHeight = 42 + heightLevel * 4;
+        int toolbarHeight = 34 + heightLevel * 2;
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, toolbarHeight));
 
         if (football) { renderFootball(); applyOneHandLayout(); return; }
@@ -151,9 +151,9 @@ public class ClubmojiImeService extends InputMethodService {
 
         SharedPreferences keyboardPrefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
         if (keyboardPrefs.getBoolean("suggestions", true)) renderSuggestions();
-        if (keyboardPrefs.getBoolean("number_row", true)) addKeyRow("1234567890", 42 + heightLevel * 8);
+        if (keyboardPrefs.getBoolean("number_row", false)) addKeyRow("1234567890", 34 + heightLevel * 2);
         if (!symbols) {
-            int keyHeight = 52 + heightLevel * 12;
+            int keyHeight = 60 + heightLevel * 3;
             addKeyRow(upper ? "QWERTYUIOP" : "qwertyuiop", keyHeight);
             addKeyRow(upper ? (language.equals("es-ES") ? "ASDFGHJKLÑ" : "ASDFGHJKL") : (language.equals("es-ES") ? "asdfghjklñ" : "asdfghjkl"), keyHeight);
             LinearLayout row = new LinearLayout(this);
@@ -180,7 +180,7 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(bottom, languageBadge(), 4, 52, () -> commit(" "));
         addButton(bottom, ".", .7f, 52, () -> commit("."));
         addButton(bottom, enterLabel(), 1.1f, 52, this::enter);
-        int bottomHeight = 54 + heightLevel * 9;
+        int bottomHeight = 48 + heightLevel * 2;
         for (int i = 0; i < bottom.getChildCount(); i++) {
             View child = bottom.getChildAt(i);
             LinearLayout.LayoutParams oldParams = (LinearLayout.LayoutParams) child.getLayoutParams();
@@ -408,7 +408,7 @@ public class ClubmojiImeService extends InputMethodService {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
         for (String suggestion : matches) {
-            addButton(row, suggestion, 1, 38, () -> {
+            addButton(row, suggestion, 1, 30, () -> {
                 InputConnection current = getCurrentInputConnection();
                 if (current != null) {
                     current.deleteSurroundingText(prefix.length(), 0);
@@ -417,7 +417,7 @@ public class ClubmojiImeService extends InputMethodService {
                 render();
             });
         }
-        root.addView(row, Math.min(1, root.getChildCount()), new LinearLayout.LayoutParams(-1, heightPx(40)));
+        root.addView(row, Math.min(1, root.getChildCount()), new LinearLayout.LayoutParams(-1, heightPx(32)));
     }
 
     private void renderClipboard() {
@@ -493,7 +493,7 @@ public class ClubmojiImeService extends InputMethodService {
 
     private float keyboardHeightScale() {
         int level=Math.max(0,Math.min(6,getSharedPreferences("clubmoji",MODE_PRIVATE).getInt("keyboard_height",4)));
-        return 0.78f + level*0.075f;
+        return 0.88f + level*0.035f;
     }
     private int heightPx(int base) { return Math.max(dp(24),Math.round(dp(base)*keyboardHeightScale())); }
 
@@ -651,7 +651,7 @@ public class ClubmojiImeService extends InputMethodService {
         TextView b = new TextView(this);
         b.setText(label);
         b.setContentDescription(label);
-        b.setTextSize(label.length()>5 ? 11 : (label.length()>2 ? 13 : 18));
+        b.setTextSize(label.length()>5 ? 11 : (label.length()>2 ? 13 : (label.length()==1 && Character.isLetter(label.charAt(0)) ? 22 : 18)));
         b.setTextColor(Color.WHITE);
         b.setGravity(Gravity.CENTER);
         int fontIndex = Math.max(0, Math.min(5, getSharedPreferences("clubmoji", MODE_PRIVATE).getInt("keyboard_font", 0)));
@@ -677,7 +677,7 @@ public class ClubmojiImeService extends InputMethodService {
         b.setPadding(1,0,1,0);
         b.setIncludeFontPadding(false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,height,weight);
-        lp.setMargins(2,3,2,3); row.addView(b,lp);
+        lp.setMargins(1,2,1,2); row.addView(b,lp);
         b.setOnClickListener(v -> {
             SharedPreferences prefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
             if (prefs.getBoolean("haptic", true)) v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
