@@ -69,6 +69,9 @@ public class ClubmojiImeService extends InputMethodService {
     private int pendingBoundarySequence = -1;
     private String pendingBoundaryWord = null;
     private Runnable pendingSuggestionRefresh;
+    private Runnable pendingSystemSpellRequest;
+    private String cachedLearnedRaw = null;
+    private final ArrayList<String> cachedLearnedWords = new ArrayList<>();
     private int lastSelectionStart = -1, lastSelectionEnd = -1;
     private LinearLayout root;
     private LinearLayout suggestionRow;
@@ -116,6 +119,8 @@ public class ClubmojiImeService extends InputMethodService {
         if (clipboardManager != null) clipboardManager.removePrimaryClipChangedListener(clipboardListener);
         if (voiceReceiverRegistered) { unregisterReceiver(voiceReceiver); voiceReceiverRegistered = false; }
         cancelAutomaticWordSeparator();
+        if (pendingSuggestionRefresh != null) suggestionHandler.removeCallbacks(pendingSuggestionRefresh);
+        if (pendingSystemSpellRequest != null) suggestionHandler.removeCallbacks(pendingSystemSpellRequest);
         if (spellCheckerSession != null) { spellCheckerSession.close(); spellCheckerSession = null; }
         super.onDestroy();
     }
@@ -221,10 +226,17 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     private void requestSystemSuggestions(String word) {
-        if (spellCheckerSession == null || word == null || word.length() < 2 || isPasswordField()) return;
+        if (word == null || word.length() < 2 || isPasswordField()) return;
         lastSpellRequest = word;
-        int sequence = ++spellRequestSequence;
-        try { spellCheckerSession.getSuggestions(new TextInfo(word, 0, sequence), 5); } catch (Exception ignored) { }
+        final int sequence = ++spellRequestSequence; // invalida respostas antigas imediatamente
+        if (pendingSystemSpellRequest != null) suggestionHandler.removeCallbacks(pendingSystemSpellRequest);
+        pendingSystemSpellRequest = () -> {
+            pendingSystemSpellRequest = null;
+            if (sequence != spellRequestSequence || spellCheckerSession == null || isPasswordField()) return;
+            try { spellCheckerSession.getSuggestions(new TextInfo(word, 0, sequence), 5); }
+            catch (Exception ignored) { }
+        };
+        suggestionHandler.postDelayed(pendingSystemSpellRequest, 90);
     }
 
     // Substitui a palavra inteira ao redor do cursor; evita anexar a sugestão e duplicar o erro.
@@ -784,14 +796,13 @@ public class ClubmojiImeService extends InputMethodService {
             if (phraseMatch && !candidate.equalsIgnoreCase(prefix) && !matches.contains(candidate)) matches.add(candidate);
             if (matches.size() == 3) break;
         }
-        String learnedRaw = getSharedPreferences("clubmoji", MODE_PRIVATE).getString("learned_words", "[]");
-        try {
-            JSONArray learned = new JSONArray(learnedRaw);
-            for (int i=0;i<learned.length() && matches.size()<3;i++) {
-                String candidate=learned.optString(i, "").toLowerCase(java.util.Locale.forLanguageTag(language));
-                if ((prefix.isEmpty() || Normalizer.normalize(candidate, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").startsWith(normalizedPrefix)) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
-            }
-        } catch (Exception ignored) { }
+        for (String learnedWord : getCachedLearnedWords()) {
+            if (matches.size() >= 3) break;
+            String candidate = learnedWord.toLowerCase(java.util.Locale.forLanguageTag(language));
+            String normalizedCandidate = Normalizer.normalize(candidate, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+            if ((prefix.isEmpty() || normalizedCandidate.startsWith(normalizedPrefix))
+                    && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
+        }
         for (String word : words) {
             String candidate = word.trim();
             String normalizedCandidate = Normalizer.normalize(candidate, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
@@ -1508,6 +1519,23 @@ public class ClubmojiImeService extends InputMethodService {
             || variation==InputType.TYPE_NUMBER_VARIATION_PASSWORD;
     }
 
+    // Lê e interpreta o vocabulário aprendido apenas quando ele realmente muda.
+    private ArrayList<String> getCachedLearnedWords() {
+        String raw = getSharedPreferences("clubmoji", MODE_PRIVATE).getString("learned_words", "[]");
+        if (!raw.equals(cachedLearnedRaw)) {
+            cachedLearnedRaw = raw;
+            cachedLearnedWords.clear();
+            try {
+                JSONArray array = new JSONArray(raw);
+                for (int i = 0; i < array.length() && i < 100; i++) {
+                    String value = array.optString(i, "");
+                    if (!value.isEmpty()) cachedLearnedWords.add(value);
+                }
+            } catch (Exception ignored) { cachedLearnedWords.clear(); }
+        }
+        return cachedLearnedWords;
+    }
+
     private void rememberWord(String word) {
         if (isPasswordField() || word == null || word.length() < 3 || word.length() > 24) return;
         for (int i=0;i<word.length();i++) if (!Character.isLetter(word.charAt(i))) return;
@@ -1516,7 +1544,14 @@ public class ClubmojiImeService extends InputMethodService {
         try { current = new JSONArray(p.getString("learned_words", "[]")); } catch (Exception e) { current = new JSONArray(); }
         JSONArray next = new JSONArray(); next.put(word);
         for (int i=0;i<current.length() && next.length()<100;i++) { String old=current.optString(i, ""); if (!old.equalsIgnoreCase(word)) next.put(old); }
-        p.edit().putString("learned_words", next.toString()).apply();
+        String updated = next.toString();
+        cachedLearnedRaw = updated;
+        cachedLearnedWords.clear();
+        for (int i = 0; i < next.length(); i++) {
+            String value = next.optString(i, "");
+            if (!value.isEmpty()) cachedLearnedWords.add(value);
+        }
+        p.edit().putString("learned_words", updated).apply();
     }
 
     private boolean isProtectedPortugueseForm(String word) {
