@@ -36,7 +36,7 @@ public class ClubCrestProvider extends ContentProvider {
 
     private String sourceUrl(String id) {
         if ("spfc".equals(id)) {
-            return "https://upload.wikimedia.org/wikipedia/commons/6/6f/Brasao_do_Sao_Paulo_Futebol_Clube.svg";
+            return "https://upload.wikimedia.org/wikipedia/commons/f/f4/S%C3%A3o_Paulo_Futebol_Clube_logo_%282022%29.svg";
         }
         return "https://upload.wikimedia.org/wikipedia/commons/9/96/Clube_de_Regatas_do_Flamengo_logo.svg";
     }
