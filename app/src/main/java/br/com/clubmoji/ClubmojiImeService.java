@@ -146,16 +146,11 @@ public class ClubmojiImeService extends InputMethodService {
                     if (results == null || results.length == 0 || isPasswordField()) return;
                     SuggestionsInfo info = results[0];
                     if (info == null || (info.getSequence() != spellRequestSequence && info.getSequence() != pendingBoundarySequence)) return;
+                    // O corretor do sistema fornece sugestões, mas nunca substitui palavras sozinho.
+                    // Isso evita trocar conjugações válidas como "saiu" e "corrigiu".
                     if (info.getSequence() == pendingBoundarySequence) {
-                        String completedWord = pendingBoundaryWord;
                         pendingBoundarySequence = -1;
                         pendingBoundaryWord = null;
-                        if ((info.getSuggestionsAttributes() & SuggestionsInfo.RESULT_ATTR_LOOKS_LIKE_TYPO) != 0 && info.getSuggestionsCount() > 0) {
-                            String candidate = info.getSuggestionAt(0);
-                            if (candidate != null && !candidate.equalsIgnoreCase(completedWord)) {
-                                suggestionHandler.post(() -> applyBoundarySpellCorrection(completedWord, candidate));
-                            }
-                        }
                     }
                     ArrayList<String> alternatives = new ArrayList<>();
                     for (int i = 0; i < info.getSuggestionsCount() && alternatives.size() < 3; i++) {
@@ -1204,7 +1199,7 @@ public class ClubmojiImeService extends InputMethodService {
             if (after == null || after.length() == 0 || after.charAt(0) != ' ') ic.commitText(s + " ", 1);
             else ic.commitText(s, 1);
         } else { ic.commitText(s, 1); }
-        if (completedWord != null) requestBoundarySpellCheck(completedWord);
+        // A correção automática fica restrita ao dicionário seguro; sugestões do sistema são manuais.
         boolean caseChanged = false;
         if (upper && s.length() == 1 && Character.isLetter(s.charAt(0))) { upper = false; caseChanged = true; }
         if (".".equals(s) || "!".equals(s) || "?".equals(s)) { upper = true; caseChanged = true; }
@@ -1274,6 +1269,8 @@ public class ClubmojiImeService extends InputMethodService {
             case "escrevo": case "escrevi": case "escrever": case "escrevendo":
             case "escrito": case "escrita": case "escreveu": case "escreveram":
             case "corrijo": case "corrige": case "corrigi": case "corrigir":
+            case "saiu": case "saio": case "saia": case "saíram": case "saindo":
+            case "corrigiu": case "corrigiram": case "corrigiremos": case "corrigirão":
             case "corrigindo": case "corrigido": case "corrigida": case "corrigidos":
             case "corrigidas": case "jogador": case "jogadores": case "clubes":
             case "times": case "emojis": case "escudos": case "sugestões":
@@ -1313,6 +1310,7 @@ public class ClubmojiImeService extends InputMethodService {
                 }
             default:
                 switch (word) {
+                    case "ola": return "olá";
                     case "nao": return "não";
                     case "horrivel": return "horrível";
                     case "util": return "útil";
