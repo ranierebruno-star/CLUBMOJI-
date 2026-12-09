@@ -1298,7 +1298,7 @@ public class ClubmojiImeService extends InputMethodService {
         while (i >= 0 && Character.isWhitespace(text.charAt(i))) i--;
         if (i < 0) return true;
         char previous = text.charAt(i);
-        if (previous == '.' || previous == '!' || previous == '?' || previous == '\\n' || previous == '\\r') return true;
+        if (previous == '.' || previous == '!' || previous == '?' || previous == '\n' || previous == '\r') return true;
         // Início de campo após apenas espaços também conta como início de frase.
         return false;
     }
