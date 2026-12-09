@@ -1120,7 +1120,7 @@ public class ClubmojiImeService extends InputMethodService {
         if (label.equals(languageBadge())) {
             b.setOnLongClickListener(v -> { showLanguageMenu(); return true; });
         } else if (label.equals("⌫")) {
-            b.setOnLongClickListener(v -> { deletePreviousWord(); return true; });
+            b.setOnLongClickListener(v -> { deleteAllBeforeCursor(); return true; });
         } else if (label.length() == 1 && Character.isLetter(label.charAt(0))) {
             b.setOnLongClickListener(v -> {
                 showAccentOptions(b, label);
@@ -1403,6 +1403,19 @@ public class ClubmojiImeService extends InputMethodService {
         if (bestDistance == 1 && secondDistance > 1) return best;
         if (bestDistance == 2 && word.length() >= 7 && secondDistance > 2) return best;
         return null;
+    }
+
+    private void deleteAllBeforeCursor() {
+        cancelAutomaticWordSeparator();
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null || isPasswordField()) return;
+        for (int i = 0; i < 20; i++) {
+            CharSequence before = ic.getTextBeforeCursor(2048, 0);
+            if (before == null || before.length() == 0) break;
+            ic.deleteSurroundingText(before.length(), 0);
+            if (before.length() < 2048) break;
+        }
+        refreshSuggestions();
     }
 
     private void deletePreviousWord() {
