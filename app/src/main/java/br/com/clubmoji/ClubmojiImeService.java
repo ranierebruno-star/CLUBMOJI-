@@ -647,7 +647,7 @@ public class ClubmojiImeService extends InputMethodService {
         while (start > 0 && Character.isLetter(text.charAt(start - 1))) start--;
         String prefix = text.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
         String[] words = {
-            "ainda","agora","ajuda","amigo","amor","aplicativo","bola","bom","brasil","campeão",
+            "ainda","agora","ajuda","amigo","amor","aplicativo","automaticamente","bola","bom","brasil","campeão","corrigido","correção","sugestão","sugestões","palavras",
             "campo","casa","clube","clubes","com","como","compartilhar","copa","corinthians",
             "de","dia","digitar","do","dos","e","ela","ele","em","emoji","escudo","está","estou",
             "eu","fazer","futebol","gente","gol","hoje","isso","jogo","jogador","mais","melhor",
@@ -681,7 +681,7 @@ public class ClubmojiImeService extends InputMethodService {
             for (String candidate : words) {
                 if (candidate.equals(prefix) || matches.contains(candidate)) continue;
                 int distance = editDistance(prefix, candidate);
-                if (Math.abs(candidate.length() - prefix.length()) <= 1 && distance == 1) nearby.add(candidate);
+                if (Math.abs(candidate.length() - prefix.length()) <= 1 && (distance == 1 || (prefix.length() >= 6 && distance == 2))) nearby.add(candidate);
             }
             nearby.sort((a,b) -> Integer.compare(editDistance(prefix,a), editDistance(prefix,b)));
             for (String candidate : nearby) {
@@ -1210,6 +1210,7 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     private String commonCorrection(String word) {
+        if (word == null) return null;
         switch (language) {
             case "en-US":
                 switch (word) {
@@ -1217,6 +1218,10 @@ public class ClubmojiImeService extends InputMethodService {
                     case "adn": return "and";
                     case "thier": return "their";
                     case "becuase": return "because";
+                    case "recieve": return "receive";
+                    case "definately": return "definitely";
+                    case "adress": return "address";
+                    case "seperate": return "separate";
                     case "dont": return "don't";
                     case "doesnt": return "doesn't";
                     case "cant": return "can't";
@@ -1237,6 +1242,7 @@ public class ClubmojiImeService extends InputMethodService {
                 switch (word) {
                     case "vc": return "você";
                     case "tb": return "também";
+                    case "ta": return "está";
                     case "nao": return "não";
                     case "obg": return "obrigado";
                     case "voce": return "você";
@@ -1259,6 +1265,25 @@ public class ClubmojiImeService extends InputMethodService {
                     case "versao": return "versão";
                     case "numero": return "número";
                     case "ultimo": return "último";
+                    case "sugstao": return "sugestão";
+                    case "sugestao": return "sugestão";
+                    case "paavra": return "palavra";
+                    case "paavras": return "palavras";
+                    case "corrififo": return "corrigido";
+                    case "corrifido": return "corrigido";
+                    case "automaticamte": return "automaticamente";
+                    case "automaticamnete": return "automaticamente";
+                    case "escrevr": return "escrever";
+                    case "escreveerr": return "escrever";
+                    case "erradoo": return "errado";
+                    case "palvra": return "palavra";
+                    case "palvras": return "palavras";
+                    case "tecldo": return "teclado";
+                    case "tecldao": return "teclado";
+                    case "sugestoes": return "sugestões";
+                    case "correcao": return "correção";
+                    case "corrrecao": return "correção";
+                    case "funcionamneto": return "funcionamento";
                     default: return null;
                 }
         }
@@ -1281,7 +1306,7 @@ public class ClubmojiImeService extends InputMethodService {
 
     private String bestDictionaryCorrection(String word) {
         if (word == null || word.length() < 4) return null;
-        String bank = "agora ainda ajuda alguém algumas algumas amigo amigos amor aplicativo aprender aqui assim atenção automático baixo bem bom buscar cada caminho casa certo cidade claro clube clubes como conversa coração corrigir correto criança dado depois desde desse dessa difícil digitar dinheiro direito dizer dúvida ela ele então enquanto entender escrever errado escola estar está estou exemplo fazer família favor futebol ganhar gente grande hoje importante informação jogo jogador jogar juntos linguagem leitura lugar mais maior melhor mensagem meu minha muito mundo nada não ninguém nosso nova novo número obrigado onde palavra palavras para parece pessoa pequeno porque por quanto quero rápido receber resposta resultado saber sair saúde sempre senha ser sobre solução sua também teclado tempo ter texto tipo tocar trabalho tudo último usar usuário você vocês vitória vitória brasileira brasileira campeonato campeão campeão";
+        String bank = "a aonde agora ainda ajuda alguém alguma algumas amigo amigos amor ano anos antes aplicativo aprender aqui assim atenção automático automaticamente baixo bastante bem bom Brasil brasileiro buscar cada caminho casa caso certo certeza cidade claro clube clubes como começar computador condição confiança conseguir conversa coração corrigido corrigir correto corrigir criança dado depois desde desse dessa dia difícil digitar dinheiro direito dizer dúvida ela ele então enquanto entender escrever errado escola escolher estar está estou exemplo fazer família favor futebol ganhar gente grande hoje importante informação internet jogo jogador jogar juntos linguagem leitura lugar mais maior melhor mensagem meu minha muito mundo nada não ninguém nosso nova novo número obrigado onde palavra palavras para parece pessoa pequeno porque por quanto quero rápido receber resposta resultado saber sair saúde sempre senha ser sobre solução sua sugestão sugestões também teclado tempo ter texto tipo tocar trabalho tudo último usar usuário você vocês vitória campeonato campeão escudo emoji figurinha imagem símbolo teclado correção corrigir corrigido automática automático funcionamento funcionando palavra palavras escrita escrever digitação digitar sugestão correta errado errado errado errada corrigir automaticamente";
         String best = null;
         int bestDistance = 3;
         int secondDistance = 3;
