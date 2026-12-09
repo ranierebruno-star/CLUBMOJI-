@@ -31,6 +31,10 @@ import android.view.inputmethod.EditorInfo;
 import android.text.InputType;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
+import android.view.textservice.SpellCheckerSession;
+import android.view.textservice.SuggestionsInfo;
+import android.view.textservice.TextInfo;
+import android.view.textservice.TextServicesManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.view.inputmethod.InputContentInfo;
@@ -47,6 +51,8 @@ import org.json.JSONArray;
 
 public class ClubmojiImeService extends InputMethodService {
     private final Handler suggestionHandler = new Handler(Looper.getMainLooper());
+    private SpellCheckerSession spellCheckerSession;
+    private String lastSpellRequest = "";
     private Runnable pendingSuggestionRefresh;
     private int lastSelectionStart = -1, lastSelectionEnd = -1;
     private LinearLayout root;
@@ -97,6 +103,7 @@ public class ClubmojiImeService extends InputMethodService {
         if (clipboardManager != null) clipboardManager.removePrimaryClipChangedListener(clipboardListener);
         if (voiceReceiverRegistered) { unregisterReceiver(voiceReceiver); voiceReceiverRegistered = false; }
         cancelAutomaticWordSeparator();
+        if (spellCheckerSession != null) { spellCheckerSession.close(); spellCheckerSession = null; }
         super.onDestroy();
     }
 
@@ -121,7 +128,69 @@ public class ClubmojiImeService extends InputMethodService {
             clipboardManager.addPrimaryClipChangedListener(clipboardListener);
         }
         loadTheme();
+        openSpellChecker();
         render();
+    }
+
+    private void openSpellChecker() {
+        if (spellCheckerSession != null) { spellCheckerSession.close(); spellCheckerSession = null; }
+        try {
+            TextServicesManager manager = (TextServicesManager)getSystemService(Context.TEXT_SERVICES_MANAGER_SERVICE);
+            if (manager == null) return;
+            java.util.Locale locale = java.util.Locale.forLanguageTag(language);
+            spellCheckerSession = manager.newSpellCheckerSession(null, locale, new SpellCheckerSession.SpellCheckerSessionListener() {
+                @Override public void onGetSuggestions(SuggestionsInfo[] results) {
+                    if (results == null || results.length == 0 || isPasswordField()) return;
+                    SuggestionsInfo info = results[0];
+                    if (info == null) return;
+                    ArrayList<String> alternatives = new ArrayList<>();
+                    for (int i = 0; i < info.getSuggestionsCount() && alternatives.size() < 3; i++) {
+                        String candidate = info.getSuggestionAt(i);
+                        if (candidate != null && !candidate.trim().isEmpty() && !candidate.equalsIgnoreCase(lastSpellRequest) && !alternatives.contains(candidate)) alternatives.add(candidate);
+                    }
+                    if (alternatives.isEmpty()) return;
+                    suggestionHandler.post(() -> applySystemSuggestions(alternatives, lastSpellRequest));
+                }
+                @Override public void onGetSentenceSuggestions(android.view.textservice.SentenceSuggestionsInfo[] results) { }
+            }, true);
+        } catch (Exception ignored) { spellCheckerSession = null; }
+    }
+
+    private void requestSystemSuggestions(String word) {
+        if (spellCheckerSession == null || word == null || word.length() < 2 || isPasswordField()) return;
+        lastSpellRequest = word;
+        try { spellCheckerSession.getSuggestions(new TextInfo(word), 5); } catch (Exception ignored) { }
+    }
+
+    private void applySystemSuggestions(ArrayList<String> alternatives, String requestedWord) {
+        if (root == null || suggestionRow == null || requestedWord == null || !requestedWord.equals(lastSpellRequest) || isPasswordField()) return;
+        InputConnection ic = getCurrentInputConnection();
+        CharSequence before = ic == null ? null : ic.getTextBeforeCursor(48, 0);
+        String text = before == null ? "" : before.toString();
+        int start = text.length();
+        while (start > 0 && Character.isLetter(text.charAt(start - 1))) start--;
+        if (!text.substring(start).equalsIgnoreCase(requestedWord)) return;
+        int index = 0;
+        for (String candidate : alternatives) {
+            if (index >= suggestionRow.getChildCount()) break;
+            TextView choice = (TextView)suggestionRow.getChildAt(index++);
+            choice.setText(candidate);
+            choice.setTextColor(Color.WHITE);
+            choice.setClickable(true);
+            choice.setFocusable(true);
+            choice.setOnClickListener(v -> {
+                InputConnection current = getCurrentInputConnection();
+                if (current == null) return;
+                CharSequence currentBefore = current.getTextBeforeCursor(48, 0);
+                String value = currentBefore == null ? "" : currentBefore.toString();
+                int cursor = value.length(), wordStart = cursor;
+                while (wordStart > 0 && Character.isLetter(value.charAt(wordStart - 1))) wordStart--;
+                current.deleteSurroundingText(cursor - wordStart, 0);
+                current.commitText(candidate + " ", 1);
+                rememberWord(candidate);
+                refreshSuggestions();
+            });
+        }
     }
 
     @Override public void onUpdateSelection(int oldSelStart, int oldSelEnd, int newSelStart, int newSelEnd, int candidatesStart, int candidatesEnd) {
@@ -638,6 +707,7 @@ public class ClubmojiImeService extends InputMethodService {
             });
         }
         root.addView(suggestionRow, Math.min(1, root.getChildCount()), new LinearLayout.LayoutParams(-1, heightPx(42)));
+        if (!prefix.isEmpty()) requestSystemSuggestions(prefix);
     }
 
     private void refreshSuggestions() {
