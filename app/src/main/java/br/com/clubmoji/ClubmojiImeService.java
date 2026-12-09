@@ -138,7 +138,7 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(toolbar, "▤", 1, 44, () -> { if (isPasswordField()) { android.widget.Toast.makeText(this, "Área de transferência desativada em campos de senha.", android.widget.Toast.LENGTH_SHORT).show(); return; } clipboard = !clipboard; football = false; emoji = false; render(); });
         addButton(toolbar, "✦", 1, 44, this::showEditingTools);
         addButton(toolbar, "🌐", 1, 44, this::showLanguageMenu);
-        int heightLevel = Math.max(0, Math.min(8, getSharedPreferences("clubmoji", MODE_PRIVATE).getInt("keyboard_height", 6)));
+        int heightLevel = Math.max(0, Math.min(8, getSharedPreferences("clubmoji", MODE_PRIVATE).getInt("keyboard_height", 3)));
         int toolbarHeight = heightPx(38);
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, toolbarHeight));
 
@@ -153,34 +153,34 @@ public class ClubmojiImeService extends InputMethodService {
         if (keyboardPrefs.getBoolean("suggestions", true)) renderSuggestions();
         if (keyboardPrefs.getBoolean("number_row", false)) addKeyRow("1234567890", 34 + heightLevel * 2);
         if (!symbols) {
-            int keyHeight = heightPx(62);
+            int keyHeight = heightPx(52);
             addKeyRow(upper ? "QWERTYUIOP" : "qwertyuiop", keyHeight);
             addKeyRow(upper ? (language.equals("es-ES") ? "ASDFGHJKLÑ" : "ASDFGHJKL") : (language.equals("es-ES") ? "asdfghjklñ" : "asdfghjkl"), keyHeight);
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER);
-            addButton(row, "⇧", 1.15f, keyHeight, () -> { upper = !upper; render(); });
+            addButton(row, "⇧", 1.35f, keyHeight, () -> { upper = !upper; render(); });
             String letters = upper ? "ZXCVBNM" : "zxcvbnm";
             for (int i=0;i<letters.length();i++) {
                 String key = letters.substring(i,i+1);
                 addButton(row, key, 1, keyHeight, () -> commit(key));
             }
-            addButton(row, "⌫", 1.25f, keyHeight, this::deleteOne);
+            addButton(row, "⌫", 1.55f, keyHeight, this::deleteOne);
             root.addView(row, new LinearLayout.LayoutParams(-1, keyHeight + 4));
         } else {
-            addKeyRow("@#$%&-+()", heightPx(58));
-            addKeyRow("*/:;!?_'", heightPx(58));
+            addKeyRow("@#$%&-+()", heightPx(50));
+            addKeyRow("*/:;!?_'", heightPx(50));
             LinearLayout row = new LinearLayout(this);
             addButton(row, "ABC", 1, heightPx(56), () -> { symbols = false; render(); });
             addButton(row, "⌫", 1, heightPx(56), this::deleteOne);
             root.addView(row, new LinearLayout.LayoutParams(-1, heightPx(62)));
         }
         LinearLayout bottom = new LinearLayout(this);
-        addButton(bottom, symbols ? "ABC" : "?123", 1.2f, 52, () -> { symbols = !symbols; render(); });
-        addButton(bottom, ",", .7f, 52, () -> commit(","));
-        addButton(bottom, languageBadge(), 4, 52, () -> commit(" "));
-        addButton(bottom, ".", .7f, 52, () -> commit("."));
-        addButton(bottom, enterLabel(), 1.1f, 52, this::enter);
-        int bottomHeight = heightPx(52);
+        addButton(bottom, symbols ? "ABC" : "?123", 1.35f, 48, () -> { symbols = !symbols; render(); });
+        addButton(bottom, ",", .85f, 48, () -> commit(","));
+        addButton(bottom, languageBadge(), 4.2f, 48, () -> commit(" "));
+        addButton(bottom, ".", .85f, 48, () -> commit("."));
+        addButton(bottom, enterLabel(), 1.35f, 48, this::enter);
+        int bottomHeight = heightPx(48);
         for (int i = 0; i < bottom.getChildCount(); i++) {
             View child = bottom.getChildAt(i);
             LinearLayout.LayoutParams oldParams = (LinearLayout.LayoutParams) child.getLayoutParams();
@@ -492,8 +492,8 @@ public class ClubmojiImeService extends InputMethodService {
     private String currentThemeMark() { int i=getSharedPreferences("clubmoji",MODE_PRIVATE).getInt("theme_index",0); String[] marks={"⚽","SPFC","CRF","SEP","🇧🇷","🇦🇷","RM","FCB","MC","◈","IM","J"}; return marks[Math.max(0,Math.min(marks.length-1,i))]; }
 
     private float keyboardHeightScale() {
-        int level=Math.max(0,Math.min(8,getSharedPreferences("clubmoji",MODE_PRIVATE).getInt("keyboard_height",6)));
-        return 0.92f + level*0.105f;
+        int level=Math.max(0,Math.min(8,getSharedPreferences("clubmoji",MODE_PRIVATE).getInt("keyboard_height",3)));
+        return 0.78f + level*0.045f;
     }
     private int heightPx(int base) { return Math.max(dp(24),Math.round(dp(base)*keyboardHeightScale())); }
 
@@ -651,7 +651,7 @@ public class ClubmojiImeService extends InputMethodService {
         TextView b = new TextView(this);
         b.setText(label);
         b.setContentDescription(label);
-        b.setTextSize(label.length()>5 ? 11 : (label.length()>2 ? 13 : (label.length()==1 && Character.isLetter(label.charAt(0)) ? 22 : 18)));
+        b.setTextSize(label.equals("⌫") || label.equals("⇧") ? 23 : (label.length()>5 ? 11 : (label.length()>2 ? 14 : (label.length()==1 && Character.isLetter(label.charAt(0)) ? 23 : 20))));
         b.setTextColor(Color.WHITE);
         b.setGravity(Gravity.CENTER);
         int fontIndex = Math.max(0, Math.min(5, getSharedPreferences("clubmoji", MODE_PRIVATE).getInt("keyboard_font", 0)));
@@ -659,7 +659,9 @@ public class ClubmojiImeService extends InputMethodService {
          b.setTypeface(Typeface.create(fontFamilies[fontIndex], Typeface.NORMAL));
         b.setIncludeFontPadding(false);
         b.setSingleLine(true);
-        b.setFocusable(false);
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setMinimumHeight(dp(42));
         int bg = (label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals(languageBadge()) || label.equals("↵")) ? accent : keyBackground;
         GradientDrawable keyShape = new GradientDrawable();
         keyShape.setColor(bg); keyShape.setCornerRadius(label.equals(languageBadge()) ? 20 : 12);
@@ -744,9 +746,10 @@ public class ClubmojiImeService extends InputMethodService {
             if (after == null || after.length() == 0 || after.charAt(0) != ' ') ic.commitText(s + " ", 1);
             else ic.commitText(s, 1);
         } else { ic.commitText(s, 1); }
-        if (upper && s.length() == 1 && Character.isLetter(s.charAt(0))) upper = false;
-        if (".".equals(s) || "!".equals(s) || "?".equals(s)) upper = true;
-        render();
+        boolean caseChanged = false;
+        if (upper && s.length() == 1 && Character.isLetter(s.charAt(0))) { upper = false; caseChanged = true; }
+        if (".".equals(s) || "!".equals(s) || "?".equals(s)) { upper = true; caseChanged = true; }
+        if (caseChanged) render();
     }
 
     private boolean isPasswordField() {
@@ -812,6 +815,19 @@ public class ClubmojiImeService extends InputMethodService {
                     case "ultimos": return "últimos";
                     case "ate": return "até";
                     case "esta": return "está";
+                    case "dificil": return "difícil";
+                    case "proximo": return "próximo";
+                    case "proxima": return "próxima";
+                    case "ja": return "já";
+                    case "so": return "só";
+                    case "coracao": return "coração";
+                    case "informacao": return "informação";
+                    case "aplicacao": return "aplicação";
+                    case "acao": return "ação";
+                    case "situacao": return "situação";
+                    case "versao": return "versão";
+                    case "numero": return "número";
+                    case "ultimo": return "último";
                     default: return null;
                 }
         }
