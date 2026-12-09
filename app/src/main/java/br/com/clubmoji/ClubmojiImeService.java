@@ -46,6 +46,9 @@ import java.util.ArrayList;
 import org.json.JSONArray;
 
 public class ClubmojiImeService extends InputMethodService {
+    private final Handler suggestionHandler = new Handler(Looper.getMainLooper());
+    private Runnable pendingSuggestionRefresh;
+    private int lastSelectionStart = -1, lastSelectionEnd = -1;
     private LinearLayout root;
     private LinearLayout suggestionRow;
     private final Handler autoSeparatorHandler = new Handler(Looper.getMainLooper());
@@ -119,6 +122,20 @@ public class ClubmojiImeService extends InputMethodService {
         }
         loadTheme();
         render();
+    }
+
+    @Override public void onUpdateSelection(int oldSelStart, int oldSelEnd, int newSelStart, int newSelEnd, int candidatesStart, int candidatesEnd) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
+        if (newSelStart != newSelEnd || newSelStart < 0 || isPasswordField()) return;
+        if (newSelStart == lastSelectionStart && newSelEnd == lastSelectionEnd) return;
+        lastSelectionStart = newSelStart;
+        lastSelectionEnd = newSelEnd;
+        if (pendingSuggestionRefresh != null) suggestionHandler.removeCallbacks(pendingSuggestionRefresh);
+        pendingSuggestionRefresh = () -> {
+            pendingSuggestionRefresh = null;
+            refreshSuggestions();
+        };
+        suggestionHandler.postDelayed(pendingSuggestionRefresh, 45);
     }
 
     @Override public void onFinishInputView(boolean finishingInput) {
@@ -395,11 +412,14 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     private void showKeyboardSettings() {
-        football = false;
-        clipboard = false;
-        emoji = false;
-        settingsOpen = true;
-        render();
+        try {
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            intent.putExtra("open_keyboard_settings", true);
+            startActivity(intent);
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, "Não foi possível abrir as configurações do CLUBMOJI.", android.widget.Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void renderKeyboardSettings() {
