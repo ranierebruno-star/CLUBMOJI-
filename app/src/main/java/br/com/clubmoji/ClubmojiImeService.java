@@ -1010,7 +1010,7 @@ public class ClubmojiImeService extends InputMethodService {
             addClubCard(clubs, "palmeiras", "PALMEIRAS", "SEP");
             root.addView(clubs, new LinearLayout.LayoutParams(-1, heightPx(104)));
             TextView hint = new TextView(this);
-            hint.setText("Símbolos Unicode compactos • entram na linha do texto, sem anexar imagem");
+            hint.setText("GLIFOS CLUBMOJI • caractere único de teste (PUA)");
             hint.setTextColor(Color.LTGRAY);
             hint.setTextSize(10);
             hint.setGravity(Gravity.CENTER);
@@ -1022,7 +1022,7 @@ public class ClubmojiImeService extends InputMethodService {
             addClubCard(teams, "brasil", "SELEÇÃO BRASILEIRA", "BRASIL");
             root.addView(teams, new LinearLayout.LayoutParams(-1, heightPx(112)));
             TextView hint = new TextView(this);
-            hint.setText("Primeiro emblema de seleção do pacote de teste");
+            hint.setText("GLIFO CLUBMOJI • caractere único de teste (PUA)");
             hint.setTextColor(Color.LTGRAY);
             hint.setTextSize(10);
             hint.setGravity(Gravity.CENTER);
@@ -1037,7 +1037,7 @@ public class ClubmojiImeService extends InputMethodService {
             root.addView(info, new LinearLayout.LayoutParams(-1, heightPx(100)));
         }
         TextView status = new TextView(this);
-        status.setText("INSERÇÃO COMO TEXTO UNICODE • SEM ANEXO DE IMAGEM");
+        status.setText("TESTE DE CARACTERE PRÓPRIO • PUA U+E000–U+E003");
         status.setTextColor(accentSecondary);
         status.setTextSize(8);
         status.setGravity(Gravity.CENTER);
@@ -1051,10 +1051,12 @@ public class ClubmojiImeService extends InputMethodService {
     private String clubmojiText(String id) {
         // Símbolos Unicode de texto: entram na mesma linha da mensagem, sem anexar imagem.
         switch (id) {
-            case "spfc": return "⚪🔴⚫SPFC";
-            case "flamengo": return "🔴⚫CRF";
-            case "palmeiras": return "🟢⚪SEP";
-            case "brasil": return "🟡🟢🇧🇷";
+            // Private Use Area: um único caractere por clube. A renderização fora do CLUBMOJI
+            // depende de o aplicativo receptor possuir uma fonte com estes glifos.
+            case "spfc": return "\\uE000";
+            case "flamengo": return "\\uE001";
+            case "palmeiras": return "\\uE002";
+            case "brasil": return "\\uE003";
             default: return "⚽";
         }
     }
@@ -1104,7 +1106,7 @@ public class ClubmojiImeService extends InputMethodService {
         }
         // commitText envia caracteres Unicode normais: não cria anexo, figurinha ou imagem.
         ic.commitText(clubmojiText(id), 1);
-        android.widget.Toast.makeText(this, "Símbolo " + name + " inserido como texto.", android.widget.Toast.LENGTH_SHORT).show();
+        android.widget.Toast.makeText(this, "Caractere CLUBMOJI de " + name + " inserido. A exibição depende da fonte no aplicativo de destino.", android.widget.Toast.LENGTH_LONG).show();
         render();
     }
 
