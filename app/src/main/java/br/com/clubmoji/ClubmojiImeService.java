@@ -228,6 +228,42 @@ public class ClubmojiImeService extends InputMethodService {
         try { spellCheckerSession.getSuggestions(new TextInfo(word, 0, sequence), 5); } catch (Exception ignored) { }
     }
 
+    // Substitui a palavra inteira ao redor do cursor; evita anexar a sugestão e duplicar o erro.
+    private boolean replaceCurrentWord(InputConnection ic, String expectedWord, String candidate) {
+        if (ic == null || expectedWord == null || expectedWord.isEmpty()
+                || candidate == null || candidate.trim().isEmpty() || isPasswordField()) return false;
+        CharSequence beforeSeq = ic.getTextBeforeCursor(96, 0);
+        CharSequence afterSeq = ic.getTextAfterCursor(96, 0);
+        String before = beforeSeq == null ? "" : beforeSeq.toString();
+        String after = afterSeq == null ? "" : afterSeq.toString();
+        int start = before.length();
+        while (start > 0 && (Character.isLetter(before.charAt(start - 1))
+                || Character.getType(before.charAt(start - 1)) == Character.NON_SPACING_MARK)) start--;
+        int end = 0;
+        while (end < after.length() && (Character.isLetter(after.charAt(end))
+                || Character.getType(after.charAt(end)) == Character.NON_SPACING_MARK)) end++;
+        String actual = before.substring(start) + after.substring(0, end);
+        if (!actual.equalsIgnoreCase(expectedWord)) {
+            refreshSuggestions();
+            return false;
+        }
+        String replacement = candidate.trim();
+        if (!actual.isEmpty() && Character.isUpperCase(actual.codePointAt(0))) {
+            int firstLength = Character.charCount(replacement.codePointAt(0));
+            replacement = replacement.substring(0, firstLength).toUpperCase(java.util.Locale.forLanguageTag(language))
+                    + replacement.substring(firstLength);
+        }
+        try {
+            ic.beginBatchEdit();
+            ic.deleteSurroundingText(before.length() - start, end);
+            ic.commitText(replacement, 1);
+            rememberWord(replacement);
+            return true;
+        } finally {
+            try { ic.endBatchEdit(); } catch (Exception ignored) { }
+        }
+    }
+
     private void applySystemSuggestions(ArrayList<String> alternatives, String requestedWord) {
         if (root == null || suggestionRow == null || requestedWord == null || !requestedWord.equals(lastSpellRequest) || isPasswordField()) return;
         InputConnection ic = getCurrentInputConnection();
@@ -251,9 +287,7 @@ public class ClubmojiImeService extends InputMethodService {
                 String value = currentBefore == null ? "" : currentBefore.toString();
                 int cursor = value.length(), wordStart = cursor;
                 while (wordStart > 0 && Character.isLetter(value.charAt(wordStart - 1))) wordStart--;
-                current.deleteSurroundingText(cursor - wordStart, 0);
-                current.commitText(candidate, 1);
-                rememberWord(candidate);
+                replaceCurrentWord(current, value.substring(wordStart), candidate);
                 refreshSuggestions();
             });
         }
@@ -800,9 +834,7 @@ public class ClubmojiImeService extends InputMethodService {
                 String value = currentBefore == null ? "" : currentBefore.toString();
                 int cursor = value.length(), wordStart = cursor;
                 while (wordStart > 0 && Character.isLetter(value.charAt(wordStart - 1))) wordStart--;
-                current.deleteSurroundingText(cursor - wordStart, 0);
-                current.commitText(chosen, 1);
-                rememberWord(chosen);
+                replaceCurrentWord(current, value.substring(wordStart), chosen);
                 refreshSuggestions();
             });
         }
