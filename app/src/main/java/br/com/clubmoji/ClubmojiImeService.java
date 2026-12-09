@@ -36,7 +36,7 @@ public class ClubmojiImeService extends InputMethodService {
     private boolean symbols = false, football = false, clipboard = false, emoji = false, upper = true;
     private String category = "Seleções";
     private String language = "pt-BR";
-    private int accent = Color.rgb(0, 170, 220);
+    private int accent = Color.rgb(0, 170, 220), accentSecondary = Color.rgb(20, 143, 168), surfaceBackground = Color.rgb(10, 10, 12);
     private int keyBackground = Color.rgb(29,35,44), keyBorder = Color.rgb(48,58,70);
     private ClipboardManager clipboardManager;
     private boolean voiceReceiverRegistered = false;
@@ -106,10 +106,12 @@ public class ClubmojiImeService extends InputMethodService {
     private void loadTheme() {
         SharedPreferences p = getSharedPreferences("clubmoji", MODE_PRIVATE);
         accent = p.getInt("accent", Color.rgb(0,170,220));
+        accentSecondary = p.getInt("accent_secondary", accent);
+        surfaceBackground = p.getInt("background", Color.rgb(10,10,12));
         keyBackground = p.getInt("key_background", Color.rgb(29,35,44));
         keyBorder = p.getInt("key_border", Color.rgb(48,58,70));
         language = p.getString("keyboard_language", "pt-BR");
-        root.setBackgroundColor(p.getInt("background", Color.rgb(10,10,12)));
+        root.setBackgroundColor(surfaceBackground);
         int heightLevel = p.getInt("keyboard_height", 2);
         root.setPadding(5, 3 + heightLevel * 2, 5, 3 + heightLevel * 2);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -122,6 +124,8 @@ public class ClubmojiImeService extends InputMethodService {
         LinearLayout toolbar = new LinearLayout(this);
         toolbar.setGravity(Gravity.CENTER);
         toolbar.setPadding(2, 2, 2, 2);
+        toolbar.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{surfaceBackground, keyBackground}));
+        toolbar.setElevation(2f);
         addButton(toolbar, "⚽", 1, 44, () -> { football = !football; clipboard = false; emoji = false; render(); });
         addButton(toolbar, "☺", 1, 44, () -> { emoji = !emoji; football = false; clipboard = false; render(); });
         addButton(toolbar, "▤", 1, 44, () -> { if (isPasswordField()) { android.widget.Toast.makeText(this, "Área de transferência desativada em campos de senha.", android.widget.Toast.LENGTH_SHORT).show(); return; } clipboard = !clipboard; football = false; emoji = false; render(); });
@@ -335,7 +339,7 @@ public class ClubmojiImeService extends InputMethodService {
         if (prefix.length() < 2) return;
         String[] words = {
             "ainda","agora","ajuda","amigo","amor","aplicativo","bola","bom","brasil","campeão",
-            "campo","casa","clube","clubes","com","como","compartilhar","copa"," Corinthians",
+            "campo","casa","clube","clubes","com","como","compartilhar","copa","corinthians",
             "de","dia","digitar","do","dos","e","ela","ele","em","emoji","escudo","está","estou",
             "eu","fazer","futebol","gente","gol","hoje","isso","jogo","jogador","mais","melhor",
             "meu","minha","muito","não","no","nosso","o","obrigado","onde","ou","para","palavra",
@@ -524,7 +528,14 @@ public class ClubmojiImeService extends InputMethodService {
         GradientDrawable keyShape = new GradientDrawable();
         keyShape.setColor(bg); keyShape.setCornerRadius(label.equals(languageBadge()) ? 20 : 12);
         keyShape.setStroke(1, label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals(languageBadge()) || label.equals("↵") || label.equals("Ir") || label.equals("⌕") || label.equals("Enviar") || label.equals("OK") || label.equals("Próximo") ? accent : keyBorder);
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), keyShape, keyShape));
+        if (label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals(languageBadge()) || label.equals("↵") || label.equals("Ir") || label.equals("⌕") || label.equals("Enviar") || label.equals("OK") || label.equals("Próximo")) {
+            GradientDrawable premiumKey = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{accent, accentSecondary});
+            premiumKey.setCornerRadius(label.equals(languageBadge()) ? 20 : 12);
+            premiumKey.setStroke(1, accentSecondary);
+            b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), premiumKey, premiumKey));
+        } else {
+            b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), keyShape, keyShape));
+        }
         b.setElevation(1.5f);
         b.setMinWidth(0); b.setMinimumWidth(0); b.setMinHeight(0); b.setMinimumHeight(0);
         b.setPadding(1,0,1,0);
