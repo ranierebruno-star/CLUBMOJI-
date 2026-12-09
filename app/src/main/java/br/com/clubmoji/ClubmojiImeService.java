@@ -72,6 +72,7 @@ public class ClubmojiImeService extends InputMethodService {
     private Runnable pendingSystemSpellRequest;
     private String cachedLearnedRaw = null;
     private final ArrayList<String> cachedLearnedWords = new ArrayList<>();
+    private final java.util.HashMap<String, String> normalizedSuggestionCache = new java.util.HashMap<>();
     private int lastSelectionStart = -1, lastSelectionEnd = -1;
     private LinearLayout root;
     private LinearLayout suggestionRow;
@@ -759,7 +760,7 @@ public class ClubmojiImeService extends InputMethodService {
         int end = text.length(), start = end;
         while (start > 0 && Character.isLetter(text.charAt(start - 1))) start--;
         String prefix = text.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
-        String normalizedPrefix = Normalizer.normalize(prefix, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+        String normalizedPrefix = normalizeSuggestion(prefix);
         String[] words = {
             "ainda","agora","ajuda","amigo","amor","aplicativo","automaticamente","bola","bom","brasil","campeão","corrigido","correção","correções","sugestão","sugestões","palavras","olá","errada","errado","escrever","escrevo","escrevi","escrevendo","escrito","escrita","escreveu","pessoal","pessoas","pessoa","pessoalmente",
             "campo","casa","clube","clubes","com","como","compartilhar","copa","corinthians",
@@ -791,7 +792,7 @@ public class ClubmojiImeService extends InputMethodService {
         else if (language.equals("es-ES")) phrases = new String[]{"buenos días", "buenas tardes", "buenas noches", "hola, ¿cómo estás?", "muchas gracias", "por favor", "hasta luego"};
         for (String phrase : phrases) {
             String candidate = phrase.trim();
-            String normalizedCandidate = Normalizer.normalize(candidate, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(java.util.Locale.forLanguageTag(language));
+            String normalizedCandidate = normalizeSuggestion(candidate).toLowerCase(java.util.Locale.forLanguageTag(language));
             boolean phraseMatch = !normalizedPrefix.isEmpty() && (normalizedCandidate.startsWith(normalizedPrefix) || (normalizedPrefix.equals("bom") && (normalizedCandidate.startsWith("boa ") || normalizedCandidate.startsWith("bom "))));
             if (phraseMatch && !candidate.equalsIgnoreCase(prefix) && !matches.contains(candidate)) matches.add(candidate);
             if (matches.size() == 3) break;
@@ -799,13 +800,13 @@ public class ClubmojiImeService extends InputMethodService {
         for (String learnedWord : getCachedLearnedWords()) {
             if (matches.size() >= 3) break;
             String candidate = learnedWord.toLowerCase(java.util.Locale.forLanguageTag(language));
-            String normalizedCandidate = Normalizer.normalize(candidate, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+            String normalizedCandidate = normalizeSuggestion(candidate);
             if ((prefix.isEmpty() || normalizedCandidate.startsWith(normalizedPrefix))
                     && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
         }
         for (String word : words) {
             String candidate = word.trim();
-            String normalizedCandidate = Normalizer.normalize(candidate, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+            String normalizedCandidate = normalizeSuggestion(candidate);
             boolean prefixMatch = normalizedPrefix.isEmpty() || normalizedCandidate.startsWith(normalizedPrefix);
             boolean nearMatch = normalizedPrefix.length() >= 4 && Math.abs(normalizedCandidate.length() - normalizedPrefix.length()) <= 1 && editDistance(normalizedPrefix, normalizedCandidate) <= 1;
             if ((prefixMatch || nearMatch) && !candidate.equalsIgnoreCase(prefix) && !matches.contains(candidate)) matches.add(candidate);
@@ -1520,6 +1521,15 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     // Lê e interpreta o vocabulário aprendido apenas quando ele realmente muda.
+    private String normalizeSuggestion(String value) {
+        String cached = normalizedSuggestionCache.get(value);
+        if (cached != null) return cached;
+        String normalized = Normalizer.normalize(value, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+        if (normalizedSuggestionCache.size() > 256) normalizedSuggestionCache.clear();
+        normalizedSuggestionCache.put(value, normalized);
+        return normalized;
+    }
+
     private ArrayList<String> getCachedLearnedWords() {
         String raw = getSharedPreferences("clubmoji", MODE_PRIVATE).getString("learned_words", "[]");
         if (!raw.equals(cachedLearnedRaw)) {
