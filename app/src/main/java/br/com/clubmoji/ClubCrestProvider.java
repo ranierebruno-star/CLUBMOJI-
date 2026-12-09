@@ -10,53 +10,112 @@ import android.provider.OpenableColumns;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 
+import com.caverock.androidsvg.SVG;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Locale;
 
 public class ClubCrestProvider extends ContentProvider {
-    @Override public boolean onCreate() { return true; }
+    private static final int IMAGE_SIZE = 512;
+    private static final int MAX_SVG_BYTES = 1024 * 1024;
 
-    @Override public String getType(Uri uri) { return "image/png"; }
-
-    private File getDemoImage() throws FileNotFoundException {
-        if (getContext() == null) throw new FileNotFoundException("Provider indisponível");
-        File file = new File(getContext().getCacheDir(), "clubmoji-spfc-demo-art.png");
-        if (!file.exists() || file.length() == 0) {
-            Bitmap bitmap = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888);
-            try {
-                Canvas canvas = new Canvas(bitmap);
-                SpfcCrestArt.draw(canvas, 512, 512);
-                try (FileOutputStream out = new FileOutputStream(file)) {
-                    if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
-                        throw new IOException("Não foi possível gerar o PNG");
-                    }
-                    out.flush();
-                }
-            } catch (IOException e) {
-                // A partial file must never be returned as a valid image.
-                //noinspection ResultOfMethodCallIgnored
-                file.delete();
-                throw new FileNotFoundException(e.getMessage());
-            } finally {
-                bitmap.recycle();
-            }
-        }
-        return file;
+    private String clubId(Uri uri) throws FileNotFoundException {
+        String name = uri == null ? null : uri.getLastPathSegment();
+        if (name != null && name.endsWith(".png")) name = name.substring(0, name.length() - 4);
+        if ("spfc".equals(name) || "flamengo".equals(name)) return name;
+        throw new FileNotFoundException("Escudo não cadastrado");
     }
+
+    private String sourceUrl(String id) {
+        if ("spfc".equals(id)) {
+            return "https://upload.wikimedia.org/wikipedia/commons/6/6f/Brasao_do_Sao_Paulo_Futebol_Clube.svg";
+        }
+        return "https://upload.wikimedia.org/wikipedia/commons/9/96/Clube_de_Regatas_do_Flamengo_logo.svg";
+    }
+
+    private byte[] downloadSvg(String id) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(sourceUrl(id)).openConnection();
+        connection.setRequestMethod("GET");
+        connection.setConnectTimeout(9000);
+        connection.setReadTimeout(12000);
+        connection.setInstanceFollowRedirects(true);
+        connection.setRequestProperty("User-Agent", "CLUBMOJI/0.6.0 (Android keyboard; Wikimedia Commons asset)");
+        connection.setRequestProperty("Accept", "image/svg+xml");
+        try {
+            int status = connection.getResponseCode();
+            if (status < 200 || status >= 300) throw new IOException("Servidor de imagens respondeu " + status);
+            try (InputStream in = connection.getInputStream();
+                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[8192];
+                int read, total = 0;
+                while ((read = in.read(buffer)) != -1) {
+                    total += read;
+                    if (total > MAX_SVG_BYTES) throw new IOException("Arquivo de escudo excede o limite permitido");
+                    out.write(buffer, 0, read);
+                }
+                return out.toByteArray();
+            }
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private File getClubImage(String id) throws FileNotFoundException {
+        if (getContext() == null) throw new FileNotFoundException("Provedor indisponível");
+        File file = new File(getContext().getCacheDir(), "clubmoji-" + id + ".png");
+        if (file.exists() && file.length() > 0) return file;
+        Bitmap bitmap = null;
+        try {
+            byte[] svgBytes = downloadSvg(id);
+            SVG svg = SVG.getFromInputStream(new ByteArrayInputStream(svgBytes));
+            svg.setDocumentWidth(IMAGE_SIZE);
+            svg.setDocumentHeight(IMAGE_SIZE);
+            bitmap = Bitmap.createBitmap(IMAGE_SIZE, IMAGE_SIZE, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bitmap);
+            svg.renderToCanvas(canvas);
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                    throw new IOException("Não foi possível gerar o PNG do escudo");
+                }
+                out.flush();
+            }
+            return file;
+        } catch (Exception e) {
+            // Never silently replace an official crest with invented artwork.
+            // The keyboard will show an unavailable state and keep the user informed.
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+            throw new FileNotFoundException("Não foi possível carregar o escudo oficial: " + e.getMessage());
+        } finally {
+            if (bitmap != null) bitmap.recycle();
+        }
+    }
+
+    @Override public boolean onCreate() { return true; }
+    @Override public String getType(Uri uri) { return "image/png"; }
 
     @Override public Cursor query(Uri uri, String[] projection, String selection, String[] args, String sortOrder) {
         MatrixCursor cursor = new MatrixCursor(new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE});
+        String id;
+        try { id = clubId(uri); } catch (FileNotFoundException e) { return cursor; }
         long size = 0;
-        try { size = getDemoImage().length(); } catch (FileNotFoundException ignored) { }
-        cursor.addRow(new Object[]{"clubmoji-spfc-demo-art.png", size});
+        try { size = getClubImage(id).length(); } catch (FileNotFoundException ignored) { }
+        String displayName = "spfc".equals(id) ? "Sao-Paulo-FC.png" : "Flamengo.png";
+        cursor.addRow(new Object[]{displayName, size});
         return cursor;
     }
 
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         if (!"r".equals(mode)) throw new FileNotFoundException("Somente leitura");
-        return ParcelFileDescriptor.open(getDemoImage(), ParcelFileDescriptor.MODE_READ_ONLY);
+        return ParcelFileDescriptor.open(getClubImage(clubId(uri)), ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
     @Override public Uri insert(Uri uri, ContentValues values) { throw new UnsupportedOperationException(); }
