@@ -1290,6 +1290,16 @@ public class ClubmojiImeService extends InputMethodService {
         while (start > 0 && Character.isLetter(typed.charAt(start - 1))) start--;
         if (start == end) return;
         String word = typed.substring(start, end).toLowerCase(java.util.Locale.ROOT);
+        String contextual = contextualCorrection(typed, start, word);
+        if (contextual != null) {
+            String replacement = contextual;
+            if (Character.isUpperCase(typed.charAt(start))) replacement = replacement.substring(0, 1).toUpperCase(java.util.Locale.forLanguageTag(language)) + replacement.substring(1);
+            String trailing = typed.substring(end);
+            ic.deleteSurroundingText(typed.length() - start, 0);
+            ic.commitText(replacement + trailing, 1);
+            rememberWord(replacement);
+            return;
+        }
         // "ola" is an unambiguous missing-accent form in Brazilian Portuguese:
         // always restore the accent, even if general autocorrection is disabled.
         boolean portuguese = language != null && language.toLowerCase(java.util.Locale.ROOT).startsWith("pt");
@@ -1313,6 +1323,34 @@ public class ClubmojiImeService extends InputMethodService {
         rememberWord(correction);
     }
 
+    private String contextualCorrection(String typed, int wordStart, String word) {
+        if (!"pt-BR".equals(language) || word == null) return null;
+        int p = wordStart;
+        while (p > 0 && Character.isWhitespace(typed.charAt(p - 1))) p--;
+        int previousEnd = p, previousStart = p;
+        while (previousStart > 0 && Character.isLetter(typed.charAt(previousStart - 1))) previousStart--;
+        if (previousStart == previousEnd) return null;
+        String previous = typed.substring(previousStart, previousEnd).toLowerCase(java.util.Locale.ROOT);
+        if ("boa".equals(previous) && editDistanceAtMostOne(word, "noite")) return "noite";
+        if ("bom".equals(previous) && editDistanceAtMostOne(word, "dia")) return "dia";
+        if ("boa".equals(previous) && editDistanceAtMostOne(word, "tarde")) return "tarde";
+        return null;
+    }
+
+    private boolean editDistanceAtMostOne(String a, String b) {
+        if (a.equals(b)) return true;
+        if (Math.abs(a.length() - b.length()) > 1) return false;
+        int i = 0, j = 0, edits = 0;
+        while (i < a.length() && j < b.length()) {
+            if (a.charAt(i) == b.charAt(j)) { i++; j++; continue; }
+            if (++edits > 1) return false;
+            if (a.length() > b.length()) i++;
+            else if (b.length() > a.length()) j++;
+            else { i++; j++; }
+        }
+        if (i < a.length() || j < b.length()) edits++;
+        return edits <= 1;
+    }
     private boolean isPasswordField() {
         EditorInfo info=getCurrentInputEditorInfo();
         if(info==null) return false;
