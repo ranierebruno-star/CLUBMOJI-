@@ -15,8 +15,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - name: Build debug APK
-        run: gradle assembleDebug
+      - name: Run Android lint and build debug APK
+        run: gradle lintDebug assembleDebug
       - name: Rename test package
         run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/CLUBMOJI-0.5.1-debug.apk
       - uses: actions/upload-artifact@v4
