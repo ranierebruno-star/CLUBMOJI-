@@ -647,8 +647,8 @@ public class ClubmojiImeService extends InputMethodService {
                 int start = typed.length();
                 while (start > 0 && Character.isLetter(typed.charAt(start - 1))) start--;
                 String word = typed.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
-                rememberWord(word);
                 String correction = !isPasswordField() && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_correct", true) ? commonCorrection(word) : null;
+                rememberWord(correction != null ? correction : word);
                 if (correction != null) {
                     if (start < typed.length() && Character.isUpperCase(typed.charAt(start))) {
                         correction = correction.substring(0,1).toUpperCase(java.util.Locale.forLanguageTag(language)) + correction.substring(1);
