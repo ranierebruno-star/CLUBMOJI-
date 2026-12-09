@@ -258,110 +258,95 @@ public class ClubmojiImeService extends InputMethodService {
             }).show();
     }
 
+    private int selectedEmojiCategory = 0;
+
+    private static final String[][] EMOJI_CATEGORIES = {
+        "😀 😃 😄 😁 😆 😅 😂 🤣 🥲 🥹 ☺️ 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 🙂‍↕️ 🙂‍↔️ 😏 😒 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😶‍🌫️ 😱 😨 😰 😥 😓 🤗 🤔 🫣 🤭 🫢 🫡 🤫 🫠 🤥 😶 😐 😑 😬 🫨 🫥 😮 😯 😦 😧 😮‍💨 😲 🥱 😴 🤤 😪 😵 😵‍💫 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕",
+        "👋 🤚 🖐️ ✋ 🖖 🫱 🫲 🫳 🫴 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 🫵 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 🦿 🦵 🦶 👂 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 🫦 👶 🧒 👦 👧 🧑 👨 👩 🧔 👱 🧓 👴 👵 🙍 🙎 🙅 🙆 💁 🙋 🧏 🙇 🤦 🤷 🧑‍⚕️ 🧑‍🎓 🧑‍🏫 🧑‍⚖️ 🧑‍🌾 🧑‍🍳 🧑‍🔧 🧑‍💻 🧑‍🚀 🧑‍🚒 👮 🕵️ 💂 🥷 👷 🤴 👸 👳 🧕 🤵 👰 🤰 🫃 🫄 🤱 👼 🎅 🤶 🧑‍🎄",
+        "🐵 🙈 🙉 🙊 🐒 🦍 🦧 🐶 🐕 🦮 🐕‍🦺 🐩 🐺 🦊 🦝 🐱 🐈 🐈‍⬛ 🦁 🐯 🐅 🐆 🐴 🫎 🫏 🐎 🦄 🦓 🦌 🦬 🐮 🐂 🐃 🐄 🐷 🐖 🐗 🐽 🐏 🐑 🐐 🐪 🐫 🦙 🦒 🐘 🦣 🦏 🦛 🐭 🐁 🐀 🐹 🐰 🐇 🐿️ 🦫 🦔 🦇 🐻 🐻‍❄️ 🐨 🐼 🦥 🦦 🦨 🦘 🦡 🐾 🦃 🐔 🐓 🐣 🐤 🐥 🐦 🐧 🕊️ 🦅 🦆 🦢 🦉 🦤 🪶 🦩 🦚 🦜 🪽 🐸 🐊 🐢 🦎 🐍 🐲 🐉 🦕 🦖 🐳 🐋 🐬 🦭 🐟 🐠 🐡 🦈 🐙 🐚 🪸 🪼 🦀 🦞 🦐 🦑 🦪 🪲 🐌 🦋 🐛 🐜 🐝 🪱 🐞 🦗 🕷️ 🕸️ 🦂 🦟 🪰 🪳 🪻",
+        "🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🫒 🥑 🍆 🥔 🥕 🌽 🌶️ 🫑 🥒 🥬 🥦 🧄 🧅 🍄 🥜 🫘 🌰 🍞 🥐 🥖 🫓 🥨 🥯 🥞 🧇 🧀 🍖 🍗 🥩 🥓 🍔 🍟 🍕 🌭 🥪 🌮 🌯 🫔 🥙 🧆 🥚 🍳 🥘 🍲 🫕 🥣 🥗 🍿 🧈 🧂 🥫 🍱 🍘 🍙 🍚 🍛 🍜 🍝 🍠 🍢 🍣 🍤 🍥 🥮 🍡 🥟 🥠 🥡 🦪 🍦 🍧 🍨 🍩 🍪 🎂 🍰 🧁 🥧 🍫 🍬 🍭 🍮 🍯 🍼 🥛 ☕ 🫖 🍵 🍶 🍾 🍷 🍸 🍹 🍺 🍻 🥂 🥃 🫗 🥤 🧋 🧃 🧉",
+        "⚽ 🏀 🏈 ⚾ 🥎 🎾 🏐 🏉 🥏 🎱 🪀 🏓 🏸 🏒 🏑 🥍 🏏 🪃 🥅 ⛳ 🪁 🏹 🎣 🤿 🥊 🥋 🎽 🛹 🛼 🛷 ⛸️ 🥌 🎿 ⛷️ 🏂 🏋️ 🤼 🤸 ⛹️ 🤺 🏇 🧘 🏄 🏊 🤽 🚣 🧗 🚵 🚴 🏆 🥇 🥈 🥉 🏅 🎖️ 🏵️ 🎗️ 🎫 🎟️ 🎪 🤹 🎭 🩰 🎨 🎬 🎤 🎧 🎼 🎹 🥁 🪘 🎷 🎺 🪗 🎸 🪕 🎻 🪈 🎲 ♟️ 🎯 🎳 🎮 🎰 🧩",
+        "🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚐 🛻 🚚 🚛 🚜 🛵 🏍️ 🛺 🚲 🛴 🛹 🛼 🚏 🛣️ 🛤️ 🚦 🚥 🚧 ⚓ 🛟 ⛵ 🚤 🛳️ ⛴️ 🚢 ✈️ 🛩️ 🛫 🛬 🪂 💺 🚁 🚟 🚠 🚡 🛰️ 🚀 🛸 🌍 🌎 🌏 🌐 🗺️ 🧭 🏔️ ⛰️ 🌋 🗻 🏕️ 🏖️ 🏜️ 🏝️ 🏞️ 🏟️ 🏛️ 🏗️ 🧱 🪨 🪵 🛖 🏘️ 🏚️ 🏠 🏡 🏢 🏣 🏤 🏥 🏦 🏨 🏩 🏪 🏫 🏬 🏭 🏯 🏰 💒 🗼 🗽 ⛪ 🕌 🛕 🕍 ⛩️ 🕋 ⛲ ⛺ 🌁 🌃 🏙️ 🌄 🌅 🌆 🌇 🌉 ♨️ 🎠 🛝 🎡 🎢 💈 🎪",
+        "⌚ 📱 📲 💻 ⌨️ 🖥️ 🖨️ 🖱️ 🖲️ 💽 💾 💿 📀 🎥 🎞️ 📽️ 📷 📸 📹 📼 🔍 🔎 🕯️ 💡 🔦 🏮 🪔 📔 📕 📖 📗 📘 📙 📚 📓 📒 📃 📜 📄 📰 🗞️ 📑 🔖 🏷️ 💰 🪙 💴 💵 💶 💷 💸 💳 🧾 💹 ✉️ 📧 📨 📩 📤 📥 📦 📫 📪 📬 📭 📮 🗳️ ✏️ ✒️ 🖋️ 🖊️ 🖌️ 🖍️ 📝 💼 📁 📂 🗂️ 📅 📆 🗒️ 🗓️ 📇 📈 📉 📊 📋 📌 📍 📎 🖇️ 📏 📐 ✂️ 🗃️ 🗄️ 🗑️ 🔒 🔓 🔏 🔐 🔑 🗝️ 🔨 🪓 ⛏️ ⚒️ 🛠️ 🗡️ ⚔️ 💣 🪃 🏹 🛡️ 🔧 🔩 ⚙️ 🗜️ ⚖️ 🦯 🔗 ⛓️ 🪝 🧰 🧲 🪜 ⚗️ 🧪 🧫 🧬 🔬 🔭 📡 💉 🩸 💊 🩹 🩺 🩻 🚪 🛗 🪞 🪟 🛏️ 🛋️ 🪑 🚽 🪠 🚿 🛁 🪤 🪒 🧴 🧷 🧹 🧺 🧻 🪣 🧼 🫧 🪥 🧽 🧯 🛒 🚬 ⚰️ 🪦 ⚱️ 🧿 🪬 🪩 🪫 🔋 🔌",
+        "❤️ 🧡 💛 💚 💙 🩵 💜 🤎 🖤 🩶 🤍 💔 ❤️‍🔥 ❤️‍🩹 💕 💞 💓 💗 💖 💘 💝 💟 ❣️ 💌 💋 💯 💢 💥 💫 💦 💨 🕳️ 💬 👁️‍🗨️ 🗨️ 🗯️ 💭 💤 ✨ ⭐ 🌟 🌠 ☀️ 🌤️ ⛅ 🌥️ ☁️ 🌦️ 🌧️ ⛈️ 🌩️ 🌨️ ❄️ ☃️ ⛄ 🌬️ 💨 🌪️ 🌫️ 🌈 ☔ ⚡ 🔥 💧 🌊 🎃 🎄 🎆 🎇 🧨 ✨ 🎈 🎉 🎊 🎋 🎍 🎎 🎏 🎐 🎑 🧧 🎀 🎁 🎗️ 🎟️ 🎫 🎖️ 🏆 🏅 🥇 🥈 🥉 ⚽ 🏀 🏈 ⚾ 🎾 🏐 🏉 ♠️ ♥️ ♦️ ♣️ 🃏 🀄 🎴",
+        "🏳️ 🏴 🏁 🚩 🏳️‍🌈 🏳️‍⚧️ 🏴‍☠️ 🇧🇷 🇦🇷 🇺🇸 🇬🇧 🇫🇷 🇩🇪 🇮🇹 🇪🇸 🇵🇹 🇯🇵 🇰🇷 🇨🇳 🇲🇽 🇨🇦 🇦🇺 🇳🇱 🇧🇪 🇨🇭 🇺🇾 🇨🇱 🇨🇴 🇵🇪 🇵🇾 🇧🇴 🇻🇪 🇪🇨 🇮🇳 🇷🇺 🇺🇦 🇸🇦 🇿🇦 🇪🇬 🇳🇬 🇸🇪 🇳🇴 🇩🇰 🇫🇮 🇵🇱 🇬🇷 🇹🇷 🇮🇱 🇮🇷 🇮🇩 🇹🇭 🇻🇳 🇵🇭 🇳🇿 🇮🇪 🇦🇹 🇨🇿 🇭🇷 🇷🇸 🇲🇦 🇹🇳 🇸🇳 🇨🇲 🇬🇭 🇯🇲 🇨🇺 🇩🇴 🇵🇷 🇭🇳 🇨🇷 🇵🇦 🇬🇹 🇸🇻 🇳🇮 🇮🇸 🇱🇺 🇸🇬 🇲🇾 🇵🇰 🇧🇩 🇳🇵 🇱🇰 🇰🇪 🇪🇹 🇹🇿 🇺🇬 🇦🇴 🇲🇿 🇿🇼 🇿🇲 🇧🇼 🇳🇦 🇫🇯 🇵🇬 🇼🇸 🇹🇴 🇺🇳",
+        "🏳️ 🏴 🏁 🚩 🏳️‍🌈 🏳️‍⚧️ 🏴‍☠️"
+    };
+
     private void renderEmojiPanel() {
         TextView heading = new TextView(this);
-        heading.setText("EMOJIS  •  EXPRESSÕES E TORCIDA");
+        heading.setText("EMOJIS DO SISTEMA  •  PADRÃO UNICODE");
         heading.setTextColor(Color.WHITE);
         heading.setTextSize(13);
         heading.setTypeface(null, Typeface.BOLD);
         heading.setGravity(Gravity.CENTER);
-        root.addView(heading, new LinearLayout.LayoutParams(-1, heightPx(38)));
-        String[][] groups = {
-            {"😀","😃","😄","😁","😎","🥹","😂","🤣","😍","🤩","😢","😭"},
-            {"⚽","🏆","🥇","🥈","🥉","🏟️","🥅","📣","🚩","🔥","⭐","💚"},
-            {"👏","🙌","💪","🤝","👍","👎","🙏","✊","🤍","❤️","💙","🖤"},
-            {"🎉","🎊","🥳","🎯","🏅","📺","🎮","🎵","🌍","💥","⚡","👑"}
-        };
-        String[] names = {"Rostos","Futebol","Gestos","Extras","Clubes"};
+        root.addView(heading, new LinearLayout.LayoutParams(-1, heightPx(34)));
+        String[] names = {"Rostos","Pessoas","Animais","Comidas","Esportes","Lugares","Objetos","Símbolos","Bandeiras","CLUBMOJI"};
         LinearLayout tabs = new LinearLayout(this);
+        tabs.setGravity(Gravity.CENTER);
         for (int i=0;i<names.length;i++) {
             final int group=i;
-            addButton(tabs,names[i],1,heightPx(38),()->renderEmojiGroup(group));
+            TextView tab = new TextView(this);
+            tab.setText(names[i]);
+            tab.setTextColor(Color.WHITE);
+            tab.setTextSize(9);
+            tab.setGravity(Gravity.CENTER);
+            tab.setSingleLine(true);
+            tab.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), new GradientDrawable() {{ setColor(group==selectedEmojiCategory?accent:keyBackground); setCornerRadius(dp(8)); }}, null));
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0,heightPx(38),1f);
+            tp.setMargins(1,1,1,1);
+            tabs.addView(tab,tp);
+            tab.setOnClickListener(v -> { selectedEmojiCategory=group; renderEmojiGroup(group); });
         }
         root.addView(tabs,new LinearLayout.LayoutParams(-1,heightPx(42)));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(false);
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
         LinearLayout bottom = new LinearLayout(this);
-        addButton(bottom,"ABC  Voltar",1,heightPx(42),()->{emoji=false;render();});
-        root.addView(bottom);
-        renderEmojiGroup(1);
+        addButton(bottom,"ABC  Voltar",1,heightPx(40),()->{emoji=false;render();});
+        root.addView(bottom,new LinearLayout.LayoutParams(-1,heightPx(42)));
+        renderEmojiGroup(selectedEmojiCategory);
     }
 
     private void renderClubEmojiGroup() {
         TextView note = new TextView(this);
-        note.setText("ESCUDOS OFICIAIS • TOQUE PARA INSERIR");
+        note.setText("CLUBMOJI CRIADOS • ESCUDOS DOS CLUBES");
         note.setTextColor(accentSecondary);
-        note.setTextSize(10);
+        note.setTextSize(11);
         note.setGravity(Gravity.CENTER);
         root.addView(note, 3, new LinearLayout.LayoutParams(-1, heightPx(30)));
-
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
         row.setPadding(dp(8), dp(3), dp(8), dp(3));
         addClubEmoji(row, "spfc", "São Paulo FC");
         addClubEmoji(row, "flamengo", "Flamengo");
-        root.addView(row, 4, new LinearLayout.LayoutParams(-1, heightPx(58)));
-    }
-
-    private void addClubEmoji(LinearLayout parent, String id, String name) {
-        LinearLayout item = new LinearLayout(this);
-        item.setOrientation(LinearLayout.VERTICAL);
-        item.setGravity(Gravity.CENTER);
-        item.setContentDescription("Inserir escudo de " + name + " como conteúdo inline em aplicativo compatível");
-        GradientDrawable tile = new GradientDrawable();
-        tile.setColor(keyBackground);
-        tile.setCornerRadius(dp(10));
-        tile.setStroke(dp(1), keyBorder);
-        item.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), tile, null));
-        LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(0, -1, 1f);
-        itemParams.setMargins(dp(5), dp(1), dp(5), dp(1));
-        parent.addView(item, itemParams);
-
-        ImageView image = new ImageView(this);
-        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        image.setContentDescription("Escudo de " + name);
-        item.addView(image, new LinearLayout.LayoutParams(dp(30), dp(30)));
-
-        Uri uri = Uri.parse("content://br.com.clubmoji.crestprovider/" + id + ".png");
-        new Thread(() -> {
-            android.graphics.Bitmap bitmap = null;
-            try (InputStream stream = getContentResolver().openInputStream(uri)) {
-                if (stream != null) bitmap = BitmapFactory.decodeStream(stream);
-            } catch (Exception ignored) { }
-            final android.graphics.Bitmap result = bitmap;
-            image.post(() -> {
-                if (result != null) {
-                    image.setImageBitmap(result);
-                    item.setOnClickListener(v -> insertClubCrest(id, name));
-                } else {
-                    image.setContentDescription("Escudo de " + name + " indisponível");
-                }
-            });
-        }, "clubmoji-emoji-" + id).start();
+        content.addView(row,new LinearLayout.LayoutParams(-1,heightPx(72)));
+        scroll.addView(content);
+        root.addView(scroll,4,new LinearLayout.LayoutParams(-1,0,1f));
     }
 
     private void renderEmojiGroup(int group) {
-        // Replace only the emoji grid, keeping the category bar and return action.
         if (root == null) return;
         while (root.getChildCount() > 4) root.removeViewAt(3);
-        if (group == 4) {
-            renderClubEmojiGroup();
-            return;
-        }
-        String[][] groups = {
-            {"😀","😃","😄","😁","😎","🥹","😂","🤣","😍","🤩","😢","😭"},
-            {"⚽","🏆","🥇","🥈","🥉","🏟️","🥅","📣","🚩","🔥","⭐","💚"},
-            {"👏","🙌","💪","🤝","👍","👎","🙏","✊","🤍","❤️","💙","🖤"},
-            {"🎉","🎊","🥳","🎯","🏅","📺","🎮","🎵","🌍","💥","⚡","👑"}
-        };
-        String[] items=groups[group];
-        for(int i=0;i<items.length;i+=4){
-            LinearLayout row=new LinearLayout(this);
+        if (group == 9) { renderClubEmojiGroup(); return; }
+        ScrollView scroll = (ScrollView) root.getChildAt(3);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        String[] items = EMOJI_CATEGORIES[Math.max(0,Math.min(8,group))].split(" ");
+        for (int i=0;i<items.length;i+=8) {
+            LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER);
-            for(int j=i;j<Math.min(i+4,items.length);j++){
+            for (int j=i;j<Math.min(i+8,items.length);j++) {
                 final String value=items[j];
-                addButton(row,value,1,heightPx(52),()->commit(value));
+                addButton(row,value,1,heightPx(48),()->commit(value));
             }
-            root.addView(row,3+(i/4),new LinearLayout.LayoutParams(-1,heightPx(56)));
+            content.addView(row,new LinearLayout.LayoutParams(-1,heightPx(52)));
         }
+        scroll.removeAllViews();
+        scroll.addView(content);
     }
 
     private void showEditingTools() {
