@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
     private static final String[] TAB={"Início","Temas","Ferramentas","Conta"};
     private static final String[] THEME_NAMES={"Aurora","São Paulo","Flamengo","Palmeiras","Brasil","Argentina","Real Madrid","Barcelona","Manchester City","Carbono","Inter","Juventus"};
     private static final int[] THEME_COLORS={0xff00bedc,0xffe32636,0xffed1c24,0xff168b52,0xff20a65a,0xff75bde8,0xfff2c230,0xffb51f36,0xff62b7e8,0xffb9c4d0,0xff1684c7,0xfff4f4f4};
-    private static final int[] THEME_IDS={1,2,3,4,5,6,7,8,10,11};
+    private static final int[] THEME_IDS={1,2,3,4};
 
     @Override public void onCreate(Bundle state){super.onCreate(state);prefs=getSharedPreferences("clubmoji",MODE_PRIVATE);accent=prefs.getInt("accent",THEME_COLORS[0]);showPage(getIntent().getBooleanExtra("open_keyboard_settings",false)?1:0);}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(prefs!=null&&intent.getBooleanExtra("open_keyboard_settings",false))showPage(1);}
@@ -80,7 +80,10 @@ public class MainActivity extends Activity {
             Math.round(Color.blue(base)*keep+Color.blue(tint)*amount));
     }
     private void applyPalette(){
-        int index=Math.max(1,Math.min(THEME_NAMES.length-1,prefs.getInt("theme_index",1)));
+        int index=prefs.getInt("theme_index",1);
+        boolean supported=false;
+        for(int id:THEME_IDS) if(id==index) supported=true;
+        if(!supported) index=1;
         if(prefs.getInt("theme_index",1)!=index) prefs.edit().putInt("theme_index",index).apply();
         int[] p=PALETTES[index];accent=p[0];accent2=p[1];
         // Superfícies recebem a cor do clube, não apenas as letras e os botões.
@@ -120,26 +123,48 @@ public class MainActivity extends Activity {
 
     private class ThemeBadgeView extends View {
         private final int themeIndex;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        ThemeBadgeView(Context context,int index){super(context);themeIndex=index;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+        private Bitmap officialCrest;
+        private boolean loading;
+        ThemeBadgeView(Context context,int index){super(context);themeIndex=index;}
+        private String crestId(){
+            switch(themeIndex){
+                case 1:return "spfc";
+                case 2:return "flamengo";
+                case 3:return "palmeiras";
+                case 4:return "brasil";
+                default:return null;
+            }
+        }
+        private void loadOfficialCrest(){
+            final String id=crestId();
+            if(id==null||loading||officialCrest!=null)return;
+            loading=true;
+            new Thread(() -> {
+                Bitmap loaded=null;
+                try{
+                    Uri uri=Uri.parse("content://br.com.clubmoji.crestprovider/"+id+".png");
+                    try(InputStream in=getContentResolver().openInputStream(uri)){if(in!=null)loaded=BitmapFactory.decodeStream(in);}
+                }catch(Exception ignored){}
+                final Bitmap result=loaded;
+                post(() -> {officialCrest=result;loading=false;invalidate();});
+            }).start();
+        }
         @Override protected void onDraw(Canvas canvas){
             super.onDraw(canvas);
             int w=getWidth(),h=getHeight();
-            if(themeIndex==1){SpfcCrestArt.draw(canvas,w,h);return;}
             if(w<=0||h<=0)return;
-            int save=canvas.save();
-            float cx=w/2f,cy=h/2f,scale=Math.min(w,h)/64f;
-            canvas.scale(scale,scale,cx,cy);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(PALETTES[themeIndex][0]);
-            Path shield=new Path();shield.moveTo(cx-23,cy-25);shield.lineTo(cx+23,cy-25);shield.lineTo(cx+23,cy+5);shield.lineTo(cx,cy+27);shield.lineTo(cx-23,cy+5);shield.close();
-            canvas.drawPath(shield,paint);
-            paint.setColor(PALETTES[themeIndex][1]);
-            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.2f);canvas.drawPath(shield,paint);
-            paint.setStyle(Paint.Style.FILL);paint.setColor(Color.WHITE);paint.setTextAlign(Paint.Align.CENTER);
-            paint.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));paint.setTextSize(themeMark(themeIndex).length()>3?9:14);
-            canvas.drawText(themeMark(themeIndex),cx,cy+5,paint);
-            canvas.restoreToCount(save);
+            loadOfficialCrest();
+            if(officialCrest!=null){
+                float inset=Math.max(dp(3),Math.min(w,h)*.08f);
+                canvas.drawBitmap(officialCrest,null,new RectF(inset,inset,w-inset,h-inset),paint);
+                return;
+            }
+            // No fabricated shield: until the official file loads, show only the club ID.
+            paint.setColor(Color.WHITE);paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));
+            paint.setTextSize(Math.max(dp(9),Math.min(w,h)*.22f));
+            canvas.drawText(themeMark(themeIndex),w/2f,h/2f-(paint.ascent()+paint.descent())/2f,paint);
         }
     }
 
@@ -235,7 +260,28 @@ public class MainActivity extends Activity {
     private void themes(){
         heading("Personalização","Vista do seu jeito.","Somente temas de clubes e seleções. A identidade de cada time colore toda a interface e o teclado.");
         LinearLayout selectedCard=card();selectedCard.addView(txt("TEMAS EM DESTAQUE",10,accent,true));space(selectedCard,12);
-        for(int i=0;i<THEME_IDS.length;i++){final int ix=THEME_IDS[i];boolean active=prefs.getInt("theme_index",0)==i;LinearLayout r=row();r.setBackground(ripple(PALETTES[i][3],15,active?PALETTES[i][0]:PALETTES[i][6]));r.setMinimumHeight(dp(76));r.setPadding(dp(10),dp(10),dp(10),dp(10));ThemeBadgeView crest=new ThemeBadgeView(this,ix);crest.setBackground(gradient(PALETTES[i][7],PALETTES[i][3],12));r.addView(crest,new LinearLayout.LayoutParams(dp(48),dp(48)));LinearLayout swatches=row();int[] colors=new int[]{PALETTES[i][0],PALETTES[i][1],PALETTES[i][2]};for(int c:colors){View chip=new View(this);chip.setBackground(shape(c,6,0));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(8),dp(32));cp.rightMargin=dp(3);swatches.addView(chip,cp);}r.addView(swatches);LinearLayout words=col();pad(words,10,0,0,0);words.addView(txt(THEME_NAMES[i],14,Color.WHITE,true));space(words,4);String desc=themeDescription(ix);words.addView(txt(desc,10,PALETTES[i][5],false));r.addView(words,new LinearLayout.LayoutParams(0,-2,1));TextView apply=txt(active?"✓ ATIVO":"APLICAR",10,PALETTES[i][0],true);r.addView(apply);selectedCard.addView(r);r.setOnClickListener(v->{prefs.edit().putInt("theme_index",ix).apply();showPage(1);Toast.makeText(this,"Tema "+THEME_NAMES[ix]+" aplicado ao app e ao teclado.",Toast.LENGTH_SHORT).show();});if(i<THEME_IDS.length-1){View divider=new View(this);divider.setBackgroundColor(line);selectedCard.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));}}
+        for(int i=0;i<THEME_IDS.length;i++){
+            final int ix=THEME_IDS[i];
+            boolean active=prefs.getInt("theme_index",1)==ix;
+            LinearLayout r=row();
+            r.setBackground(ripple(PALETTES[ix][3],15,active?PALETTES[ix][0]:PALETTES[ix][6]));
+            r.setMinimumHeight(dp(76));r.setPadding(dp(10),dp(10),dp(10),dp(10));
+            ThemeBadgeView crest=new ThemeBadgeView(this,ix);
+            crest.setBackground(gradient(PALETTES[ix][7],PALETTES[ix][3],12));
+            r.addView(crest,new LinearLayout.LayoutParams(dp(48),dp(48)));
+            LinearLayout swatches=row();
+            int[] colors=new int[]{PALETTES[ix][0],PALETTES[ix][1],PALETTES[ix][2]};
+            for(int c:colors){View chip=new View(this);chip.setBackground(shape(c,6,0));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(dp(8),dp(32));cp.rightMargin=dp(3);swatches.addView(chip,cp);}
+            r.addView(swatches);
+            LinearLayout words=col();pad(words,10,0,0,0);
+            words.addView(txt(THEME_NAMES[ix],14,Color.WHITE,true));space(words,4);
+            words.addView(txt(themeDescription(ix),10,PALETTES[ix][5],false));
+            r.addView(words,new LinearLayout.LayoutParams(0,-2,1));
+            r.addView(txt(active?"✓ ATIVO":"APLICAR",10,PALETTES[ix][0],true));
+            selectedCard.addView(r);
+            r.setOnClickListener(v->{prefs.edit().putInt("theme_index",ix).apply();showPage(1);Toast.makeText(this,"Tema "+THEME_NAMES[ix]+" aplicado ao app e ao teclado.",Toast.LENGTH_SHORT).show();});
+            if(i<THEME_IDS.length-1){View divider=new View(this);divider.setBackgroundColor(line);selectedCard.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));}
+        }
         LinearLayout prefsCard=card();prefsCard.addView(txt("AJUSTES DE DIGITAÇÃO",10,accent,true));space(prefsCard,5);
         toggle(prefsCard,"Linha de números","Ative se quiser números fixos; desativada por padrão para liberar espaço às letras","number_row",false);
         toggle(prefsCard,"Sugestões","Exibe sugestões simples durante a digitação","suggestions",true);
