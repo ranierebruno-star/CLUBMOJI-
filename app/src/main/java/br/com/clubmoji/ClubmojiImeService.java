@@ -1147,24 +1147,34 @@ public class ClubmojiImeService extends InputMethodService {
             android.widget.Toast.makeText(this, "Abra um campo de texto para inserir o escudo.", android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
-        // Envia o PNG oficial como conteúdo inline pela API de teclado Android.
-        // Não usa caractere PUA: o app de destino precisa aceitar commitContent(image/png).
-        if (android.os.Build.VERSION.SDK_INT < 25) {
-            android.widget.Toast.makeText(this, "A inserção inline de escudos exige Android 7.1 ou superior e suporte do aplicativo de destino.", android.widget.Toast.LENGTH_LONG).show();
-            return;
-        }
-        try {
-            Uri uri = Uri.parse("content://br.com.clubmoji.crestprovider/" + id + ".png");
-            ClipDescription description = new ClipDescription("Escudo " + name, new String[]{"image/png"});
-            InputContentInfo content = new InputContentInfo(uri, description, null);
-            boolean accepted = ic.commitContent(content, InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
-            if (accepted) {
-                android.widget.Toast.makeText(this, "Escudo enviado ao campo de mensagem.", android.widget.Toast.LENGTH_SHORT).show();
-            } else {
-                android.widget.Toast.makeText(this, "Este aplicativo não aceita escudos inline pelo teclado. O CLUBMOJI não inseriu um símbolo falso.", android.widget.Toast.LENGTH_LONG).show();
+
+        // Primeira tentativa: imagem inline nos editores Android que aceitam commitContent.
+        if (android.os.Build.VERSION.SDK_INT >= 25) {
+            try {
+                Uri uri = Uri.parse("content://br.com.clubmoji.crestprovider/" + id + ".png");
+                ClipDescription description = new ClipDescription("Escudo " + name, new String[]{"image/png"});
+                InputContentInfo content = new InputContentInfo(uri, description, null);
+                boolean accepted = ic.commitContent(content, InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
+                if (accepted) {
+                    android.widget.Toast.makeText(this, "Escudo enviado ao campo de mensagem.", android.widget.Toast.LENGTH_SHORT).show();
+                    render();
+                    return;
+                }
+            } catch (Exception ignored) {
+                // Alguns editores rejeitam conteúdo de imagem; tenta o formato textual interoperável abaixo.
             }
-        } catch (Exception e) {
-            android.widget.Toast.makeText(this, "Não foi possível inserir o escudo neste aplicativo.", android.widget.Toast.LENGTH_LONG).show();
+        }
+
+        // Fallback universal de texto: não é um emoji visual, mas evita caractere PUA quebrado.
+        // Apps com o CLUBMOJI Renderer transformam este token em escudo inline.
+        String token = ":clubmoji:" + id.toLowerCase(java.util.Locale.ROOT) + ":";
+        boolean inserted = ic.commitText(token, 1);
+        if (inserted) {
+            android.widget.Toast.makeText(this,
+                    "Este campo não aceita imagem inline. Inserimos " + token + "; o escudo visual depende de suporte CLUBMOJI no aplicativo.",
+                    android.widget.Toast.LENGTH_LONG).show();
+        } else {
+            android.widget.Toast.makeText(this, "O aplicativo bloqueou a inserção de imagem e texto pelo teclado.", android.widget.Toast.LENGTH_LONG).show();
         }
         render();
     }
