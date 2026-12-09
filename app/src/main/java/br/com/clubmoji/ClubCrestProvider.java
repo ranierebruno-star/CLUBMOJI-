@@ -30,7 +30,7 @@ public class ClubCrestProvider extends ContentProvider {
     private String clubId(Uri uri) throws FileNotFoundException {
         String name = uri == null ? null : uri.getLastPathSegment();
         if (name != null && name.endsWith(".png")) name = name.substring(0, name.length() - 4);
-        if ("spfc".equals(name) || "flamengo".equals(name)) return name;
+        if ("spfc".equals(name) || "flamengo".equals(name) || "palmeiras".equals(name) || "brasil".equals(name)) return name;
         throw new FileNotFoundException("Escudo não cadastrado");
     }
 
@@ -38,7 +38,13 @@ public class ClubCrestProvider extends ContentProvider {
         if ("spfc".equals(id)) {
             return "https://upload.wikimedia.org/wikipedia/commons/f/f4/S%C3%A3o_Paulo_Futebol_Clube_logo_%282022%29.svg";
         }
-        return "https://upload.wikimedia.org/wikipedia/commons/9/96/Clube_de_Regatas_do_Flamengo_logo.svg";
+        if ("flamengo".equals(id)) {
+            return "https://upload.wikimedia.org/wikipedia/commons/9/96/Clube_de_Regatas_do_Flamengo_logo.svg";
+        }
+        if ("palmeiras".equals(id)) {
+            return "https://commons.wikimedia.org/wiki/Special:FilePath/Sociedade%20Esportiva%20Palmeiras%20logo%20%281%20red%20star%29.svg";
+        }
+        return "https://commons.wikimedia.org/wiki/Special:FilePath/Brazilian%20Football%20Confederation%20logo.svg";
     }
 
     private byte[] downloadSvg(String id) throws IOException {
@@ -108,7 +114,13 @@ public class ClubCrestProvider extends ContentProvider {
         try { id = clubId(uri); } catch (FileNotFoundException e) { return cursor; }
         long size = 0;
         try { size = getClubImage(id).length(); } catch (FileNotFoundException ignored) { }
-        String displayName = "spfc".equals(id) ? "Sao-Paulo-FC.png" : "Flamengo.png";
+        String displayName;
+        switch (id) {
+            case "spfc": displayName = "Sao-Paulo-FC.png"; break;
+            case "flamengo": displayName = "Flamengo.png"; break;
+            case "palmeiras": displayName = "Palmeiras.png"; break;
+            default: displayName = "Selecao-Brasileira-CBF.png"; break;
+        }
         cursor.addRow(new Object[]{displayName, size});
         return cursor;
     }
