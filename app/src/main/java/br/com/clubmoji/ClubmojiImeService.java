@@ -156,11 +156,26 @@ public class ClubmojiImeService extends InputMethodService {
                     if (results == null || results.length == 0 || isPasswordField()) return;
                     SuggestionsInfo info = results[0];
                     if (info == null || (info.getSequence() != spellRequestSequence && info.getSequence() != pendingBoundarySequence)) return;
-                    // O corretor do sistema fornece sugestões, mas nunca substitui palavras sozinho.
-                    // Isso evita trocar conjugações válidas como "saiu" e "corrigiu".
-                    if (info.getSequence() == pendingBoundarySequence) {
+                    // Ao terminar uma palavra, aplicar a primeira sugestão do corretor do Android
+                    // somente quando ele sinalizar que a palavra NÃO está no dicionário.
+                    // Palavras válidas (ex.: "saiu", "corrigiu") permanecem intactas.
+                    boolean isBoundaryCheck = info.getSequence() == pendingBoundarySequence;
+                    String boundaryOriginal = isBoundaryCheck ? pendingBoundaryWord : null;
+                    if (isBoundaryCheck) {
                         pendingBoundarySequence = -1;
                         pendingBoundaryWord = null;
+                        int attributes = info.getSuggestionsAttributes();
+                        boolean inDictionary = (attributes & SuggestionsInfo.RESULT_ATTR_IN_THE_DICTIONARY) != 0;
+                        boolean looksLikeTypo = (attributes & SuggestionsInfo.RESULT_ATTR_LOOKS_LIKE_TYPO) != 0;
+                        if (!inDictionary && info.getSuggestionsCount() > 0) {
+                            String candidate = info.getSuggestionAt(0);
+                            if (candidate != null && !candidate.trim().isEmpty()
+                                    && !candidate.equalsIgnoreCase(boundaryOriginal)
+                                    && (looksLikeTypo || info.getSuggestionsCount() > 0)) {
+                                final String original = boundaryOriginal;
+                                suggestionHandler.postDelayed(() -> applyBoundarySpellCorrection(original, candidate), 60);
+                            }
+                        }
                     }
                     ArrayList<String> alternatives = new ArrayList<>();
                     for (int i = 0; i < info.getSuggestionsCount() && alternatives.size() < 3; i++) {
@@ -1241,6 +1256,8 @@ public class ClubmojiImeService extends InputMethodService {
             if (after == null || after.length() == 0 || !Character.isWhitespace(after.charAt(0))) ic.commitText(s + " ", 1);
             else ic.commitText(s, 1);
         } else { ic.commitText(s, 1); }
+        // Solicita correção automática após inserir o separador, quando o texto já está confirmado no editor.
+        if (wordBoundary && completedWord != null) requestBoundarySpellCheck(completedWord);
         // Ao concluir "tudo bem" em uma saudação, inserir o ponto de interrogação imediatamente.
         if (s.length() == 1 && Character.isLetter(s.charAt(0)) && shouldAutoQuestionNow(ic)) {
             ic.commitText("?", 1);
@@ -1324,7 +1341,7 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     private String contextualCorrection(String typed, int wordStart, String word) {
-        if (!"pt-BR".equals(language) || word == null) return null;
+        if (language == null || !language.toLowerCase(java.util.Locale.ROOT).startsWith("pt") || word == null) return null;
         int p = wordStart;
         while (p > 0 && Character.isWhitespace(typed.charAt(p - 1))) p--;
         int previousEnd = p, previousStart = p;
