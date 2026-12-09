@@ -289,10 +289,10 @@ public class ClubmojiImeService extends InputMethodService {
 
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
-        row.setPadding(dp(12), dp(8), dp(12), dp(8));
+        row.setPadding(dp(8), dp(3), dp(8), dp(3));
         addClubEmoji(row, "spfc", "São Paulo FC");
         addClubEmoji(row, "flamengo", "Flamengo");
-        root.addView(row, 4, new LinearLayout.LayoutParams(-1, heightPx(112)));
+        root.addView(row, 4, new LinearLayout.LayoutParams(-1, heightPx(76)));
     }
 
     private void addClubEmoji(LinearLayout parent, String id, String name) {
@@ -301,24 +301,24 @@ public class ClubmojiImeService extends InputMethodService {
         item.setGravity(Gravity.CENTER);
         GradientDrawable tile = new GradientDrawable();
         tile.setColor(keyBackground);
-        tile.setCornerRadius(dp(14));
+        tile.setCornerRadius(dp(10));
         tile.setStroke(dp(1), keyBorder);
         item.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), tile, null));
         LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(0, -1, 1f);
-        itemParams.setMargins(dp(8), dp(2), dp(8), dp(2));
+        itemParams.setMargins(dp(5), dp(1), dp(5), dp(1));
         parent.addView(item, itemParams);
 
         ImageView image = new ImageView(this);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         image.setContentDescription("Emoji do escudo de " + name);
-        item.addView(image, new LinearLayout.LayoutParams(dp(64), dp(68)));
+        item.addView(image, new LinearLayout.LayoutParams(dp(36), dp(38)));
 
         TextView label = new TextView(this);
         label.setText(name);
         label.setTextColor(Color.WHITE);
-        label.setTextSize(11);
+        label.setTextSize(9);
         label.setGravity(Gravity.CENTER);
-        item.addView(label, new LinearLayout.LayoutParams(-1, heightPx(24)));
+        item.addView(label, new LinearLayout.LayoutParams(-1, heightPx(18)));
 
         Uri uri = Uri.parse("content://br.com.clubmoji.crestprovider/" + id + ".png");
         new Thread(() -> {
