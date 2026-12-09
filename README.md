@@ -2,7 +2,7 @@
 
 Teclado Android com identidade visual inspirada no futebol. O aplicativo principal configura o método de entrada; o serviço de teclado é implementado como um Android Input Method Service (IME).
 
-## Recursos implementados na linha 0.4.0
+## Recursos implementados na linha 0.5.1
 
 - Teclado QWERTY com números opcionais, alternância de símbolos, Shift, apagar e tecla Enter contextual (Enviar, OK, Próximo, Buscar ou Ir).
 - Acentos por toque prolongado nas vogais e em C/N.
@@ -39,7 +39,7 @@ APK de desenvolvimento é gerado em `app/build/outputs/apk/debug/`.
 ## Identificação
 
 - Application ID: `br.com.clubmoji`
-- Versão de desenvolvimento: `0.4.0`
+- Versão de desenvolvimento: `0.5.1`
 - Min SDK: 25
 - Target SDK: 35
 
