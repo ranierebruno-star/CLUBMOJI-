@@ -50,7 +50,7 @@ public class ClubmojiImeService extends InputMethodService {
     private LinearLayout suggestionRow;
     private final Handler autoSeparatorHandler = new Handler(Looper.getMainLooper());
     private Runnable pendingAutoSeparator;
-    private boolean symbols = false, football = false, clipboard = false, emoji = false, upper = true;
+    private boolean symbols = false, football = false, clipboard = false, emoji = false, upper = true, settingsOpen = false;
     private String category = "Brasil";
     private String language = "pt-BR";
     private int accent = Color.rgb(0, 170, 220), accentSecondary = Color.rgb(20, 143, 168), surfaceBackground = Color.rgb(10, 10, 12);
@@ -162,6 +162,7 @@ public class ClubmojiImeService extends InputMethodService {
         int toolbarHeight = heightPx(60);
         root.addView(toolbar, new LinearLayout.LayoutParams(-1, toolbarHeight));
 
+        if (settingsOpen) { renderKeyboardSettings(); applyOneHandLayout(); return; }
         if (football) { renderFootball(); applyOneHandLayout(); return; }
         if (emoji) { renderEmojiPanel(); applyOneHandLayout(); return; }
         if (clipboard && !isPasswordField() && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("clipboard_enabled", true)) { renderClipboard(); applyOneHandLayout(); return; }
@@ -394,53 +395,78 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     private void showKeyboardSettings() {
-        SharedPreferences prefs=getSharedPreferences("clubmoji",MODE_PRIVATE);
-        LinearLayout panel=new LinearLayout(this);
+        football = false;
+        clipboard = false;
+        emoji = false;
+        settingsOpen = true;
+        render();
+    }
+
+    private void renderKeyboardSettings() {
+        SharedPreferences prefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
+        TextView title = new TextView(this);
+        title.setText("⚙ CONFIGURAÇÕES DO TECLADO");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(16);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(dp(8), dp(10), dp(8), dp(10));
+        root.addView(title, new LinearLayout.LayoutParams(-1, dp(44)));
+
+        LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(18),dp(8),dp(18),dp(4));
-        TextView intro=new TextView(this);
-        intro.setText("Ajuste o teclado sem sair da conversa. As mudanças são salvas neste aparelho.");
-        intro.setTextColor(Color.DKGRAY); intro.setTextSize(13);
-        panel.addView(intro,new LinearLayout.LayoutParams(-1,-2));
-        CheckBox suggestionsBox=new CheckBox(this);
+        panel.setPadding(dp(14), dp(4), dp(14), dp(4));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(panel);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        CheckBox suggestionsBox = new CheckBox(this);
         suggestionsBox.setText("Mostrar sugestões de palavras");
-        suggestionsBox.setChecked(prefs.getBoolean("suggestions",true));
+        suggestionsBox.setTextColor(Color.WHITE);
+        suggestionsBox.setChecked(prefs.getBoolean("suggestions", true));
         panel.addView(suggestionsBox);
-        CheckBox correctionBox=new CheckBox(this);
+        CheckBox correctionBox = new CheckBox(this);
         correctionBox.setText("Correção automática");
-        correctionBox.setChecked(prefs.getBoolean("auto_correct",true));
+        correctionBox.setTextColor(Color.WHITE);
+        correctionBox.setChecked(prefs.getBoolean("auto_correct", true));
         panel.addView(correctionBox);
-        CheckBox autoSpaceBox=new CheckBox(this);
+        CheckBox autoSpaceBox = new CheckBox(this);
         autoSpaceBox.setText("Inserir espaço automaticamente");
-        autoSpaceBox.setChecked(prefs.getBoolean("auto_space",false));
+        autoSpaceBox.setTextColor(Color.WHITE);
+        autoSpaceBox.setChecked(prefs.getBoolean("auto_space", false));
         panel.addView(autoSpaceBox);
-        CheckBox clipboardBox=new CheckBox(this);
+        CheckBox clipboardBox = new CheckBox(this);
         clipboardBox.setText("Ativar área de transferência");
-        clipboardBox.setChecked(prefs.getBoolean("clipboard_enabled",true));
+        clipboardBox.setTextColor(Color.WHITE);
+        clipboardBox.setChecked(prefs.getBoolean("clipboard_enabled", true));
         panel.addView(clipboardBox);
-        TextView heightLabel=new TextView(this);
+        TextView heightLabel = new TextView(this);
         heightLabel.setText("Altura do teclado");
-        heightLabel.setTextColor(Color.DKGRAY); heightLabel.setTextSize(13);
+        heightLabel.setTextColor(Color.WHITE);
+        heightLabel.setTextSize(14);
+        heightLabel.setPadding(0, dp(8), 0, 0);
         panel.addView(heightLabel);
-        SeekBar heightBar=new SeekBar(this);
+        SeekBar heightBar = new SeekBar(this);
         heightBar.setMax(8);
-        heightBar.setProgress(Math.max(0,Math.min(8,prefs.getInt("keyboard_height",3))));
-        panel.addView(heightBar,new LinearLayout.LayoutParams(-1,dp(42)));
-        new AlertDialog.Builder(this)
-            .setTitle("⚙ Configurações do teclado")
-            .setView(panel)
-            .setNegativeButton("Cancelar",null)
-            .setPositiveButton("Salvar",(dialog,which)->{
-                prefs.edit()
-                    .putBoolean("suggestions",suggestionsBox.isChecked())
-                    .putBoolean("auto_correct",correctionBox.isChecked())
-                    .putBoolean("auto_space",autoSpaceBox.isChecked())
-                    .putBoolean("clipboard_enabled",clipboardBox.isChecked())
-                    .putInt("keyboard_height",heightBar.getProgress())
-                    .apply();
-                render();
-                android.widget.Toast.makeText(this,"Configurações salvas.",android.widget.Toast.LENGTH_SHORT).show();
-            }).show();
+        heightBar.setProgress(Math.max(0, Math.min(8, prefs.getInt("keyboard_height", 3))));
+        panel.addView(heightBar, new LinearLayout.LayoutParams(-1, dp(42)));
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setGravity(Gravity.CENTER);
+        addButton(actions, "Cancelar", 1, dp(44), () -> { settingsOpen = false; render(); });
+        addButton(actions, "SALVAR", 1, dp(44), () -> {
+            prefs.edit()
+                .putBoolean("suggestions", suggestionsBox.isChecked())
+                .putBoolean("auto_correct", correctionBox.isChecked())
+                .putBoolean("auto_space", autoSpaceBox.isChecked())
+                .putBoolean("clipboard_enabled", clipboardBox.isChecked())
+                .putInt("keyboard_height", heightBar.getProgress())
+                .apply();
+            settingsOpen = false;
+            render();
+            android.widget.Toast.makeText(this, "Configurações salvas.", android.widget.Toast.LENGTH_SHORT).show();
+        });
+        root.addView(actions, new LinearLayout.LayoutParams(-1, dp(48)));
     }
 
     private void showEditingTools() {
