@@ -20,6 +20,8 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.content.res.ColorStateList;
+import android.os.Handler;
+import android.os.Looper;
 import android.inputmethodservice.InputMethodService;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
@@ -39,6 +41,9 @@ import org.json.JSONArray;
 
 public class ClubmojiImeService extends InputMethodService {
     private LinearLayout root;
+    private LinearLayout suggestionRow;
+    private final Handler autoSeparatorHandler = new Handler(Looper.getMainLooper());
+    private Runnable pendingAutoSeparator;
     private boolean symbols = false, football = false, clipboard = false, emoji = false, upper = true;
     private String category = "Brasil";
     private String language = "pt-BR";
@@ -75,6 +80,7 @@ public class ClubmojiImeService extends InputMethodService {
     @Override public void onDestroy() {
         if (clipboardManager != null) clipboardManager.removePrimaryClipChangedListener(clipboardListener);
         if (voiceReceiverRegistered) { unregisterReceiver(voiceReceiver); voiceReceiverRegistered = false; }
+        cancelAutomaticWordSeparator();
         super.onDestroy();
     }
 
@@ -423,14 +429,10 @@ public class ClubmojiImeService extends InputMethodService {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         CharSequence before = ic.getTextBeforeCursor(48, 0);
-        if (before == null || before.length() == 0) return;
-        String text = before.toString();
-        int end = text.length();
-        int start = end;
+        String text = before == null ? "" : before.toString();
+        int end = text.length(), start = end;
         while (start > 0 && Character.isLetter(text.charAt(start - 1))) start--;
-        if (start == end) return;
         String prefix = text.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
-        if (prefix.length() < 1) return;
         String[] words = {
             "ainda","agora","ajuda","amigo","amor","aplicativo","bola","bom","brasil","campeão",
             "campo","casa","clube","clubes","com","como","compartilhar","copa","corinthians",
@@ -439,11 +441,10 @@ public class ClubmojiImeService extends InputMethodService {
             "meu","minha","muito","não","no","nosso","o","obrigado","onde","ou","para","palavra",
             "palmeiras","pelo","pode","por","porque","quero","que","quem","são","se","seleção",
             "sim","sobre","sua","também","teclado","tem","time","torcida","tudo","um","uma","você",
-            "vocês","vai","vamos","ver","vitória","atlético","bahia","botafogo","corinthians",
-            "cruzeiro","flamengo","fluminense","fortaleza","grêmio","internacional","palmeiras",
-            "santos","são","paulo","vasco","brasileirão","libertadores","sul-americana",
-            "mundial","campeonato","classificação","artilheiro","goleiro","zagueiro","lateral",
-            "meia","atacante","escalação","torneio","derby","clássico"
+            "vocês","vai","vamos","ver","vitória","atlético","bahia","botafogo","cruzeiro","flamengo",
+            "fluminense","fortaleza","grêmio","internacional","santos","paulo","vasco","brasileirão",
+            "libertadores","sul-americana","mundial","campeonato","classificação","artilheiro","goleiro",
+            "zagueiro","lateral","meia","atacante","escalação","torneio","derby","clássico"
         };
         if (language.equals("en-US")) words = new String[]{"about","after","all","also","and","are","because","best","can","club","football","game","good","hello","here","how","love","match","more","my","not","now","please","team","thanks","the","this","today","what","when","where","with","you"};
         else if (language.equals("es-ES")) words = new String[]{"ahora","amigo","amor","bien","campeón","campo","club","como","con","copa","deporte","día","equipo","está","fútbol","gol","gracias","hola","juego","mejor","mucho","para","porque","puede","quiero","selección","sí","también","tiempo","todo","torcida","vamos"};
@@ -453,28 +454,83 @@ public class ClubmojiImeService extends InputMethodService {
             JSONArray learned = new JSONArray(learnedRaw);
             for (int i=0;i<learned.length() && matches.size()<3;i++) {
                 String candidate=learned.optString(i, "").toLowerCase(java.util.Locale.forLanguageTag(language));
-                if(candidate.startsWith(prefix) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
+                if ((prefix.isEmpty() || candidate.startsWith(prefix)) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
             }
         } catch (Exception ignored) { }
         for (String word : words) {
             String candidate = word.trim();
-            if (candidate.startsWith(prefix) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
+            if ((prefix.isEmpty() || candidate.startsWith(prefix)) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
             if (matches.size() == 3) break;
         }
-        if (matches.isEmpty()) return;
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER);
+        while (matches.size() < 3) matches.add("");
+        suggestionRow = new LinearLayout(this);
+        suggestionRow.setGravity(Gravity.CENTER);
+        suggestionRow.setPadding(dp(2), 0, dp(2), 0);
         for (String suggestion : matches) {
-            addButton(row, suggestion, 1, heightPx(34), () -> {
+            final String chosen = suggestion;
+            TextView choice = new TextView(this);
+            choice.setText(chosen.isEmpty() ? " " : chosen);
+            choice.setTextColor(chosen.isEmpty() ? Color.TRANSPARENT : Color.WHITE);
+            choice.setTextSize(13);
+            choice.setGravity(Gravity.CENTER);
+            choice.setSingleLine(true);
+            choice.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            choice.setClickable(!chosen.isEmpty());
+            choice.setFocusable(!chosen.isEmpty());
+            choice.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF),
+                new GradientDrawable() {{ setColor(keyBackground); setCornerRadius(dp(8)); setStroke(dp(1), keyBorder); }}, null));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, heightPx(38), 1f);
+            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+            suggestionRow.addView(choice, lp);
+            if (!chosen.isEmpty()) choice.setOnClickListener(v -> {
                 InputConnection current = getCurrentInputConnection();
-                if (current != null) {
-                    current.deleteSurroundingText(prefix.length(), 0);
-                    current.commitText(suggestion, 1);
-                }
-                render();
+                if (current == null) return;
+                CharSequence currentBefore = current.getTextBeforeCursor(48, 0);
+                String value = currentBefore == null ? "" : currentBefore.toString();
+                int cursor = value.length();
+                int wordStart = cursor;
+                while (wordStart > 0 && Character.isLetter(value.charAt(wordStart - 1))) wordStart--;
+                current.deleteSurroundingText(cursor - wordStart, 0);
+                current.commitText(chosen + " ", 1);
+                rememberWord(chosen);
+                refreshSuggestions();
             });
         }
-        root.addView(row, Math.min(1, root.getChildCount()), new LinearLayout.LayoutParams(-1, heightPx(38)));
+        root.addView(suggestionRow, Math.min(1, root.getChildCount()), new LinearLayout.LayoutParams(-1, heightPx(42)));
+    }
+
+    private void refreshSuggestions() {
+        if (root == null || isPasswordField()) return;
+        if (!getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("suggestions", true)) return;
+        if (suggestionRow != null && suggestionRow.getParent() == root) root.removeView(suggestionRow);
+        suggestionRow = null;
+        renderSuggestions();
+    }
+
+    private void scheduleAutomaticWordSeparator() {
+        SharedPreferences prefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
+        if (isPasswordField() || !prefs.getBoolean("auto_word_separator", false)) return;
+        if (pendingAutoSeparator != null) autoSeparatorHandler.removeCallbacks(pendingAutoSeparator);
+        pendingAutoSeparator = () -> {
+            InputConnection current = getCurrentInputConnection();
+            if (current == null || isPasswordField()) return;
+            CharSequence before = current.getTextBeforeCursor(2, 0);
+            CharSequence after = current.getTextAfterCursor(1, 0);
+            if (before == null || before.length() == 0) return;
+            char last = before.charAt(before.length() - 1);
+            if (Character.isLetter(last) && (after == null || after.length() == 0 || !Character.isWhitespace(after.charAt(0)))) {
+                current.commitText(" ", 1);
+                refreshSuggestions();
+            }
+        };
+        autoSeparatorHandler.postDelayed(pendingAutoSeparator, 650);
+    }
+
+    private void cancelAutomaticWordSeparator() {
+        if (pendingAutoSeparator != null) {
+            autoSeparatorHandler.removeCallbacks(pendingAutoSeparator);
+            pendingAutoSeparator = null;
+        }
     }
 
     private void renderClipboard() {
@@ -718,6 +774,7 @@ public class ClubmojiImeService extends InputMethodService {
         b.setSingleLine(true);
         b.setFocusable(true);
         b.setClickable(true);
+        b.setSoundEffectsEnabled(false);
         b.setMinimumHeight(dp(42));
         int bg = (label.equals("⚽") || label.equals("☺") || label.equals("▤") || label.equals("✦") || label.equals("🌐") || label.equals(languageBadge()) || label.equals("↵")) ? accent : keyBackground;
         GradientDrawable keyShape = new GradientDrawable();
@@ -778,6 +835,7 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     private void commit(String s) {
+        cancelAutomaticWordSeparator();
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
         if (" ".equals(s)) {
@@ -806,7 +864,8 @@ public class ClubmojiImeService extends InputMethodService {
         boolean caseChanged = false;
         if (upper && s.length() == 1 && Character.isLetter(s.charAt(0))) { upper = false; caseChanged = true; }
         if (".".equals(s) || "!".equals(s) || "?".equals(s)) { upper = true; caseChanged = true; }
-        render();
+        if (s.length() == 1 && Character.isLetter(s.charAt(0))) scheduleAutomaticWordSeparator();
+        if (caseChanged) render(); else refreshSuggestions();
     }
 
     private boolean isPasswordField() {
@@ -903,7 +962,7 @@ public class ClubmojiImeService extends InputMethodService {
         ic.deleteSurroundingText(value.length()-start,0);
     }
 
-    private void deleteOne() { InputConnection ic=getCurrentInputConnection(); if(ic!=null) ic.deleteSurroundingTextInCodePoints(1,0); }
+    private void deleteOne() { cancelAutomaticWordSeparator(); InputConnection ic=getCurrentInputConnection(); if(ic!=null) ic.deleteSurroundingTextInCodePoints(1,0); refreshSuggestions(); }
     private String enterLabel() {
         EditorInfo info=getCurrentInputEditorInfo();
         if(info==null) return "↵";
