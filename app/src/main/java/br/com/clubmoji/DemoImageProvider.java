@@ -55,7 +55,7 @@ public class DemoImageProvider extends ContentProvider {
         p.setStyle(Paint.Style.FILL); p.setColor(Color.rgb(245, 190, 45));
         canvas.drawCircle(128, 120, 55, p);
         p.setColor(Color.rgb(22, 34, 58));
-        p.setTextAlign(Paint.Align.CENTER); p.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", 1));
+        p.setTextAlign(Paint.Align.CENTER); p.setTypeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD));
         p.setTextSize(28); canvas.drawText("CM", 128, 130, p);
         p.setColor(Color.WHITE); p.setTextSize(24); canvas.drawText("DEMO", 128, 190, p);
         return bitmap;
