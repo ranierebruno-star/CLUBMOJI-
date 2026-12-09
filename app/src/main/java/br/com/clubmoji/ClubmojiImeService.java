@@ -51,6 +51,7 @@ public class ClubmojiImeService extends InputMethodService {
     };
     private final ClipboardManager.OnPrimaryClipChangedListener clipboardListener = () -> {
         if (isPasswordField()) return;
+        if (!getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("clipboard_enabled", true)) return;
         if (clipboardManager == null || !clipboardManager.hasPrimaryClip()) return;
         ClipData clip = clipboardManager.getPrimaryClip();
         if (clip == null || clip.getItemCount() == 0) return;
@@ -433,6 +434,8 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     private void saveClipboardItem(String value) {
+        if (isPasswordField() || !getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("clipboard_enabled", true)) return;
+        if (value == null || value.trim().isEmpty()) return;
         ArrayList<String> items = readClipboardHistory();
         items.remove(value);
         items.add(0, value);
