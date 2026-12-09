@@ -1167,9 +1167,11 @@ public class ClubmojiImeService extends InputMethodService {
             while (startWord > 0 && Character.isLetter(current.charAt(startWord - 1))) startWord--;
             if (startWord < endWord) completedWord = current.substring(startWord, endWord);
         }
-        if (s.length() == 1 && ",.;:!?".contains(s) && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_space", true)) {
+        boolean sentenceEnd = ".".equals(s) || "!".equals(s) || "?".equals(s);
+        boolean autoSpace = getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_space", true);
+        if (sentenceEnd || (s.length() == 1 && ",;:".contains(s) && autoSpace)) {
             CharSequence after = ic.getTextAfterCursor(1, 0);
-            if (after == null || after.length() == 0 || after.charAt(0) != ' ') ic.commitText(s + " ", 1);
+            if (after == null || after.length() == 0 || !Character.isWhitespace(after.charAt(0))) ic.commitText(s + " ", 1);
             else ic.commitText(s, 1);
         } else { ic.commitText(s, 1); }
         // A correção automática fica restrita ao dicionário seguro; sugestões do sistema são manuais.
@@ -1183,8 +1185,7 @@ public class ClubmojiImeService extends InputMethodService {
     private void correctCurrentWord(InputConnection ic) {
         if (ic == null || isPasswordField()) return;
         SharedPreferences prefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
-        if (!prefs.getBoolean("auto_correct", true)) return;
-        CharSequence before = ic.getTextBeforeCursor(48, 0);
+        CharSequence before = ic.getTextBeforeCursor(96, 0);
         CharSequence after = ic.getTextAfterCursor(1, 0);
         if (before == null || before.length() == 0) return;
         // Se há uma letra imediatamente depois do cursor, ele está no meio da palavra.
@@ -1197,10 +1198,17 @@ public class ClubmojiImeService extends InputMethodService {
         int start = end;
         while (start > 0 && Character.isLetter(typed.charAt(start - 1))) start--;
         if (start == end) return;
-        String word = typed.substring(start, end).toLowerCase(java.util.Locale.forLanguageTag(language));
-        // Preserve common inflected forms: never collapse plurals or verb conjugations to another form.
-        if (isProtectedPortugueseForm(word)) { rememberWord(word); return; }
-        String correction = commonCorrection(word);
+        String word = typed.substring(start, end).toLowerCase(java.util.Locale.ROOT);
+        // "ola" is an unambiguous missing-accent form in Brazilian Portuguese:
+        // always restore the accent, even if general autocorrection is disabled.
+        boolean portuguese = language != null && language.toLowerCase(java.util.Locale.ROOT).startsWith("pt");
+        String correction = portuguese && "ola".equals(word) ? "olá" : null;
+        if (correction == null) {
+            if (!prefs.getBoolean("auto_correct", true)) return;
+            // Preserve valid inflections; only exact, reviewed typo mappings may autocorrect.
+            if (isProtectedPortugueseForm(word)) { rememberWord(word); return; }
+            correction = commonCorrection(word);
+        }
         if (correction == null || correction.equalsIgnoreCase(word)) {
             rememberWord(word);
             return;
@@ -1452,6 +1460,8 @@ public class ClubmojiImeService extends InputMethodService {
         int action=info==null?EditorInfo.IME_ACTION_NONE:info.imeOptions & EditorInfo.IME_MASK_ACTION;
         if(action==EditorInfo.IME_ACTION_GO || action==EditorInfo.IME_ACTION_SEARCH || action==EditorInfo.IME_ACTION_SEND || action==EditorInfo.IME_ACTION_DONE || action==EditorInfo.IME_ACTION_NEXT) ic.performEditorAction(action);
         else ic.commitText("\n",1);
+        upper = true;
+        render();
     }
     private static class KeyboardWallpaperDrawable extends android.graphics.drawable.Drawable {
         private final GradientDrawable base;
