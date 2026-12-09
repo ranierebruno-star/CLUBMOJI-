@@ -503,12 +503,12 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(tabs,"Internacional",1,heightPx(38),()->{category="Internacional";render();});
         root.addView(tabs,new LinearLayout.LayoutParams(-1,heightPx(42)));
         TextView sub = new TextView(this);
-        sub.setText("PRIMEIRO CLUBMOJI • BRASIL");
+        sub.setText("PROTÓTIPO DE INSERÇÃO • BRASIL");
         sub.setTextColor(accent); sub.setTextSize(10); sub.setTypeface(null,Typeface.BOLD); sub.setGravity(Gravity.CENTER);
         root.addView(sub,new LinearLayout.LayoutParams(-1,heightPx(28)));
         LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER);
         SpfcCrestView crest = new SpfcCrestView(this);
-        crest.setContentDescription("Escudo do São Paulo Futebol Clube");
+        crest.setContentDescription("Arte demonstrativa inspirada nas cores do São Paulo FC; não é o escudo oficial");
         crest.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), new GradientDrawable(){ {setColor(keyBackground);setCornerRadius(dp(18));setStroke(dp(1),accent);} }, null));
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(heightPx(104),heightPx(118)); cp.setMargins(dp(8),dp(4),dp(8),dp(4));
         row.addView(crest,cp);
@@ -519,11 +519,11 @@ public class ClubmojiImeService extends InputMethodService {
         name.setTextColor(Color.WHITE); name.setTextSize(13); name.setTypeface(null,Typeface.BOLD); name.setGravity(Gravity.CENTER);
         root.addView(name,new LinearLayout.LayoutParams(-1,heightPx(24)));
         TextView hint = new TextView(this);
-        hint.setText("Toque no escudo para inserir como imagem na conversa. O aplicativo de destino precisa aceitar imagens enviadas pelo teclado.");
+        hint.setText("Arte demonstrativa inspirada no São Paulo FC — ainda não é o escudo oficial. Toque para testar a inserção de imagem; o app de destino precisa aceitar imagens do teclado.");
         hint.setTextColor(Color.LTGRAY); hint.setTextSize(10); hint.setGravity(Gravity.CENTER); hint.setPadding(dp(10),dp(4),dp(10),dp(4));
         root.addView(hint,new LinearLayout.LayoutParams(-1,heightPx(48)));
         TextView status = new TextView(this);
-        status.setText("1 ESCUDO DISPONÍVEL  •  PRÓXIMOS CLUBES EM DESENVOLVIMENTO");
+        status.setText("1 ARTE DE TESTE  •  ESCUDOS OFICIAIS AINDA NÃO INTEGRADOS");
         status.setTextColor(accentSecondary); status.setTextSize(9); status.setGravity(Gravity.CENTER);
         root.addView(status,new LinearLayout.LayoutParams(-1,heightPx(26)));
         LinearLayout back=new LinearLayout(this); addButton(back,"ABC  Voltar ao teclado",1,heightPx(42),()->{football=false;render();}); root.addView(back);
