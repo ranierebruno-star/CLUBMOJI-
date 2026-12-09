@@ -1197,7 +1197,23 @@ public class ClubmojiImeService extends InputMethodService {
             if (prefs.getBoolean("key_sound", false)) v.playSoundEffect(SoundEffectConstants.CLICK);
             action.run();
         });
-        if (label.equals(languageBadge())) {
+        if (label.length() == 1 && Character.isLetter(label.charAt(0))) {
+            // Letras são confirmadas no ACTION_DOWN, sem esperar o ciclo de clique no ACTION_UP.
+            // Isso reduz a latência percebida e registra toques rápidos repetidos (SS, LL, RR).
+            b.setOnTouchListener((v, event) -> {
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                    action.run();
+                    return true;
+                }
+                return event.getActionMasked() == MotionEvent.ACTION_UP
+                    || event.getActionMasked() == MotionEvent.ACTION_CANCEL
+                    || event.getActionMasked() == MotionEvent.ACTION_MOVE;
+            });
+            b.setOnLongClickListener(v -> {
+                showAccentOptions(b, label);
+                return true;
+            });
+        } else if (label.equals(languageBadge())) {
             b.setOnLongClickListener(v -> { showLanguageMenu(); return true; });
         } else if (label.equals("⌫")) {
             // Um toque apaga um caractere; manter pressionado inicia repetição contínua.
