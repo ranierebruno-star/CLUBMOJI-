@@ -40,7 +40,7 @@ import org.json.JSONArray;
 public class ClubmojiImeService extends InputMethodService {
     private LinearLayout root;
     private boolean symbols = false, football = false, clipboard = false, emoji = false, upper = true;
-    private String category = "Seleções";
+    private String category = "Brasil";
     private String language = "pt-BR";
     private int accent = Color.rgb(0, 170, 220), accentSecondary = Color.rgb(20, 143, 168), surfaceBackground = Color.rgb(10, 10, 12);
     private int keyBackground = Color.rgb(29,35,44), keyBorder = Color.rgb(48,58,70);
