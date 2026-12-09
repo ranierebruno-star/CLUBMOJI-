@@ -224,11 +224,11 @@ public class MainActivity extends Activity {
                 while(matcher.find()){
                     String id=matcher.group(1);
                     if(id==null){
-                        switch(editable.charAt(matcher.start(2))){
-                            case '\\uE000': id="spfc"; break;
-                            case '\\uE001': id="flamengo"; break;
-                            case '\\uE002': id="palmeiras"; break;
-                            case '\\uE003': id="brasil"; break;
+                        switch((int)editable.charAt(matcher.start(2))){
+                            case 0xE000: id="spfc"; break;
+                            case 0xE001: id="flamengo"; break;
+                            case 0xE002: id="palmeiras"; break;
+                            case 0xE003: id="brasil"; break;
                             default: id=null;
                         }
                     }
