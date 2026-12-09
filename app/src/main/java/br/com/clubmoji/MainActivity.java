@@ -104,23 +104,39 @@ public class MainActivity extends Activity {
     private void tools(){
         heading("Central de ferramentas","Mais que um teclado.","Atalhos rápidos e recursos organizados para deixar tudo à mão.");
         LinearLayout live=card();LinearLayout top=row();top.addView(txt("RECURSOS DO CLUBMOJI",10,accent,true),new LinearLayout.LayoutParams(0,-2,1));top.addView(pill("VERSÃO DE TESTE",0xffffc66d));live.addView(top);space(live,10);
-        tool(live,"⌨","Digitação QWERTY","Teclas, números, símbolos, acentos e comandos básicos","Disponível",0xff58d6a0);
-        tool(live,"⚽","Painel de futebol","Atalhos de símbolos e categorias temáticas","Básico",0xffffc66d);
-        tool(live,"▤","Área de transferência","Histórico local de textos copiados","Básico",0xffffc66d);
-        tool(live,"🇧🇷","Bandeiras de seleções","Emojis Unicode de seleções com inserção direta; escudos e mascotes oficiais seguem em desenvolvimento/licenciamento","Básico",0xffffc66d);
-        tool(live,"🎙","Ditado por voz","Reconhecimento de fala do Android, conforme disponibilidade do aparelho","Disponível",0xff58d6a0);
-        tool(live,"☺","Painel de emojis","Emojis organizados por categorias e inserção direta","Disponível",0xff58d6a0);
-        tool(live,"⇢","Digitação por gesto e tradução","Ainda dependem de mecanismo e integração próprios","Planejado",muted);
-        tool(live,"🌐","Idiomas","Português, inglês e espanhol com troca pelo teclado","Básico",0xffffc66d);
-        tool(live,"Aa","Sugestões e previsão inteligente","Sugestões locais básicas; previsão avançada ainda necessária","Básico",0xffffc66d);
+        tool(live,"⌨","Digitação QWERTY","Teclas, números, símbolos, acentos e comandos básicos","Disponível",0xff58d6a0,()->openKeyboardPicker("Digitação QWERTY"));
+        tool(live,"⚽","Painel de futebol","Atalhos de símbolos e categorias temáticas","Básico",0xffffc66d,()->openKeyboardPicker("Painel de futebol"));
+        tool(live,"▤","Área de transferência","Histórico local de textos copiados","Básico",0xffffc66d,()->openKeyboardPicker("Área de transferência"));
+        tool(live,"🇧🇷","Bandeiras de seleções","Emojis Unicode de seleções com inserção direta; escudos e mascotes oficiais seguem em desenvolvimento/licenciamento","Básico",0xffffc66d,()->openKeyboardPicker("Bandeiras de seleções"));
+        tool(live,"🎙","Ditado por voz","Reconhecimento de fala do Android, conforme disponibilidade do aparelho","Disponível",0xff58d6a0,()->openKeyboardPicker("Ditado por voz"));
+        tool(live,"☺","Painel de emojis","Emojis organizados por categorias e inserção direta","Disponível",0xff58d6a0,()->openKeyboardPicker("Painel de emojis"));
+        tool(live,"⇢","Digitação por gesto e tradução","Ainda dependem de mecanismo e integração próprios","Planejado",muted,()->showPlannedFeature("Digitação por gesto e tradução"));
+        tool(live,"🌐","Idiomas","Português, inglês e espanhol com troca pelo teclado","Básico",0xffffc66d,()->openKeyboardPicker("Idiomas"));
+        tool(live,"Aa","Sugestões e previsão inteligente","Sugestões locais básicas; previsão avançada ainda necessária","Básico",0xffffc66d,()->showPage(1));
         LinearLayout privacy=card();privacy.addView(txt("PRIVACIDADE",10,accent,true));space(privacy,8);privacy.addView(txt("Histórico de cópias e palavras aprendidas ficam armazenados somente neste aparelho.",12,muted,false));space(privacy,10);actionButton(privacy,"APAGAR DADOS LOCAIS",()->new AlertDialog.Builder(this).setTitle("Apagar dados locais?").setMessage("Isso remove o histórico da área de transferência e as palavras aprendidas neste aparelho.").setNegativeButton("Cancelar",null).setPositiveButton("Apagar",(d,w)->{prefs.edit().remove("clipboard_history").remove("learned_words").apply();Toast.makeText(this,"Dados locais apagados.",Toast.LENGTH_SHORT).show();}).show());
     }
-    private void tool(LinearLayout parent,String icon,String title,String desc,String status,int color){LinearLayout r=row();TextView ic=txt(icon,20,accent,true);ic.setGravity(Gravity.CENTER);ic.setBackground(shape(0xff202a36,12,0));r.addView(ic,new LinearLayout.LayoutParams(dp(40),dp(40)));LinearLayout w=col();pad(w,11,0,6,0);w.addView(txt(title,13,Color.WHITE,true));space(w,4);w.addView(txt(desc,10,muted,false));r.addView(w,new LinearLayout.LayoutParams(0,-2,1));TextView s=txt(status,9,color,true);r.addView(s);pad(r,0,dp(10),0,dp(10));parent.addView(r);View d=new View(this);d.setBackgroundColor(line);parent.addView(d,new LinearLayout.LayoutParams(-1,dp(1)));}
+    private void openKeyboardPicker(String feature){
+        if(!enabled()){
+            new AlertDialog.Builder(this).setTitle("Ativar o CLUBMOJI").setMessage("Para usar "+feature+", primeiro habilite o CLUBMOJI na lista de teclados do Android.").setNegativeButton("Agora não",null).setPositiveButton("Abrir configurações",(d,w)->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))).show();
+            return;
+        }
+        Toast.makeText(this,"Selecione CLUBMOJI. No teclado, use os atalhos da barra superior para abrir "+feature+".",Toast.LENGTH_LONG).show();
+        ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker();
+    }
+    private void showPlannedFeature(String feature){
+        new AlertDialog.Builder(this).setTitle(feature).setMessage("Este recurso ainda não está implementado nesta versão. Ele não será apresentado como funcional até estar pronto.").setPositiveButton("Entendi",null).show();
+    }
+    private void tool(LinearLayout parent,String icon,String title,String desc,String status,int color,Runnable action){
+        LinearLayout r=row();r.setClickable(true);r.setFocusable(true);r.setBackgroundResource(android.R.drawable.list_selector_background);
+        TextView ic=txt(icon,20,accent,true);ic.setGravity(Gravity.CENTER);ic.setBackground(shape(0xff202a36,12,0));r.addView(ic,new LinearLayout.LayoutParams(dp(40),dp(40)));
+        LinearLayout w=col();pad(w,11,0,6,0);w.addView(txt(title,13,Color.WHITE,true));space(w,4);w.addView(txt(desc,10,muted,false));r.addView(w,new LinearLayout.LayoutParams(0,-2,1));
+        TextView s=txt(status,9,color,true);r.addView(s);TextView arrow=txt("›",20,muted,true);pad(arrow,8,0,0,0);r.addView(arrow);pad(r,0,dp(10),0,dp(10));r.setOnClickListener(v->action.run());parent.addView(r);View d=new View(this);d.setBackgroundColor(line);parent.addView(d,new LinearLayout.LayoutParams(-1,dp(1)));
+    }
     private void account(){
         heading("Área do proprietário","Controle do CLUBMOJI.","Ferramentas locais de manutenção e diagnóstico deste aparelho.");
         LinearLayout profile=card();profile.setBackground(gradient(0xff142a37,0xff151c29,22));TextView emblem=txt("◉",27,0xff8ae7f3,true);emblem.setGravity(Gravity.CENTER);emblem.setBackground(shape(0xff1c3c4a,18,0));profile.addView(emblem,new LinearLayout.LayoutParams(dp(54),dp(54)));space(profile,12);profile.addView(txt("Painel do proprietário",18,Color.WHITE,true));space(profile,5);profile.addView(txt("Acesso protegido por PIN local. A administração remota exige servidor autenticado.",12,muted,false));space(profile,15);actionButton(profile,"ENTRAR NO PAINEL  →",()->openOwnerGate());
         LinearLayout info=card();info.addView(txt("ESTADO DO APLICATIVO",10,accent,true));space(info,10);statusLine(info,"Teclado habilitado",enabled());statusLine(info,"Teclado selecionado",selected());statusLine(info,"Catálogo oficial","Aguardando licenciamento");
-        LinearLayout about=card();about.addView(txt("CLUBMOJI",14,Color.WHITE,true));space(about,5);about.addView(txt("Sua torcida. Sua identidade.\nVersão 0.5.0 • build de testes",11,muted,false));
+        LinearLayout about=card();about.addView(txt("CLUBMOJI",14,Color.WHITE,true));space(about,5);about.addView(txt("Sua torcida. Sua identidade.\nVersão 0.5.1 • build de testes",11,muted,false));
     }
     private void statusLine(LinearLayout p,String name,boolean ok){LinearLayout r=row();r.addView(txt(name,12,Color.WHITE,false),new LinearLayout.LayoutParams(0,-2,1));r.addView(pill(ok?"OK":"PENDENTE",ok?0xff58d6a0:0xffffc66d));pad(r,0,dp(7),0,dp(7));p.addView(r);}
     private void statusLine(LinearLayout p,String name,String value){LinearLayout r=row();r.addView(txt(name,12,Color.WHITE,false),new LinearLayout.LayoutParams(0,-2,1));r.addView(txt(value,10,muted,true));pad(r,0,dp(7),0,dp(7));p.addView(r);}
