@@ -858,6 +858,19 @@ public class ClubmojiImeService extends InputMethodService {
                     new GradientDrawable() {{ setColor(keyBackground); setCornerRadius(dp(8)); setStroke(dp(1), keyBorder); }}, null));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, heightPx(38), 1f);
                 lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+                choice.setOnClickListener(v -> {
+                    Object tag = v.getTag();
+                    if (!(tag instanceof String[])) return;
+                    String[] selection = (String[]) tag;
+                    String selectedWord = selection[0];
+                    String expectedPrefix = selection[1];
+                    if (selectedWord == null || selectedWord.isEmpty()) return;
+                    InputConnection current = getCurrentInputConnection();
+                    if (current == null) return;
+                    if (expectedPrefix.isEmpty()) current.commitText(selectedWord, 1);
+                    else replaceCurrentWord(current, expectedPrefix, selectedWord);
+                    refreshSuggestions();
+                });
                 suggestionRow.addView(choice, lp);
             }
             root.addView(suggestionRow, Math.min(1, root.getChildCount()), new LinearLayout.LayoutParams(-1, heightPx(42)));
@@ -865,18 +878,11 @@ public class ClubmojiImeService extends InputMethodService {
         for (int i = 0; i < 3; i++) {
             final String chosen = matches.get(i);
             TextView choice = (TextView) suggestionRow.getChildAt(i);
+            choice.setTag(chosen.isEmpty() ? null : new String[]{chosen, prefix});
             choice.setText(chosen.isEmpty() ? " " : chosen);
             choice.setTextColor(chosen.isEmpty() ? Color.TRANSPARENT : Color.WHITE);
             choice.setClickable(!chosen.isEmpty());
             choice.setFocusable(!chosen.isEmpty());
-            final String expectedPrefix = prefix;
-            choice.setOnClickListener(chosen.isEmpty() ? null : v -> {
-                InputConnection current = getCurrentInputConnection();
-                if (current == null) return;
-                if (expectedPrefix.isEmpty()) current.commitText(chosen, 1);
-                else replaceCurrentWord(current, expectedPrefix, chosen);
-                refreshSuggestions();
-            });
         }
         if (!prefix.isEmpty()) requestSystemSuggestions(prefix);
     }
