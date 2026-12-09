@@ -1294,13 +1294,14 @@ public class ClubmojiImeService extends InputMethodService {
         if (before == null || before.length() == 0) return true;
         String text = before.toString();
         int i = text.length() - 1;
-        // Pular espaços depois de pontuação ou quebra de linha.
-        while (i >= 0 && Character.isWhitespace(text.charAt(i))) i--;
+        // Quebra de linha inicia uma nova frase; espaços comuns são ignorados.
+        while (i >= 0 && Character.isWhitespace(text.charAt(i))) {
+            if (text.charAt(i) == '\n' || text.charAt(i) == '\r') return true;
+            i--;
+        }
         if (i < 0) return true;
         char previous = text.charAt(i);
-        if (previous == '.' || previous == '!' || previous == '?' || previous == '\n' || previous == '\r') return true;
-        // Início de campo após apenas espaços também conta como início de frase.
-        return false;
+        return previous == '.' || previous == '!' || previous == '?';
     }
 
     private boolean shouldAutoQuestionNow(InputConnection ic) {
