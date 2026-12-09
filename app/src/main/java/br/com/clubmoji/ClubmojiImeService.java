@@ -34,7 +34,7 @@ import org.json.JSONArray;
 public class ClubmojiImeService extends InputMethodService {
     private LinearLayout root;
     private boolean symbols = false, football = false, clipboard = false, emoji = false, upper = true;
-    private String category = "Jogo";
+    private String category = "Seleções";
     private String language = "pt-BR";
     private int accent = Color.rgb(0, 170, 220);
     private ClipboardManager clipboardManager;
@@ -447,35 +447,30 @@ public class ClubmojiImeService extends InputMethodService {
         heading.setText("CLUBMOJI  •  FUTEBOL");
         heading.setTextColor(Color.WHITE); heading.setTypeface(null, Typeface.BOLD);
         heading.setGravity(Gravity.CENTER);
-        root.addView(heading, new LinearLayout.LayoutParams(-1, 38));
+        root.addView(heading, new LinearLayout.LayoutParams(-1, 36));
 
         LinearLayout tabs = new LinearLayout(this);
-        String[] categories = {"Jogo","Títulos","Campo","Torcida"};
+        String[] categories = {"Seleções","Jogo","Títulos","Torcida"};
         for (String c : categories) {
-            addButton(tabs, c, 1, 42, () -> { category = c; render(); });
+            addButton(tabs, c, 1, 40, () -> { category = c; render(); });
         }
-        root.addView(tabs, new LinearLayout.LayoutParams(-1, 48));
+        root.addView(tabs, new LinearLayout.LayoutParams(-1, 46));
 
         String[] items;
-        switch (category) {
-            case "Títulos":
-                items = new String[]{"🏆","🥇","🥈","🥉","🏅","🎖️","⚽","🔥"};
-                break;
-            case "Campo":
-                items = new String[]{"🥅","🏟️","🚩","🏁","📣","🟩","🟥","🟨"};
-                break;
-            case "Torcida":
-                items = new String[]{"🙌","👏","💪","🎉","🎊","🥳","❤️","⭐"};
-                break;
-            default:
-                category = "Jogo";
-                items = new String[]{"⚽","🏃","👟","🧤","🦵","💥","🎯","📺"};
-                break;
+        if ("Seleções".equals(category)) {
+            items = new String[]{"🇧🇷","🇦🇷","🇵🇹","🇫🇷","🇩🇪","🇪🇸","🏴","🇮🇹","🇺🇾","🇯🇵","🇲🇽","🇺🇸","🇳🇱","🇭🇷","🇲🇦","🇨🇴"};
+        } else if ("Títulos".equals(category)) {
+            items = new String[]{"🏆","🥇","🥈","🥉","🏅","🎖️","⚽","🔥"};
+        } else if ("Torcida".equals(category)) {
+            items = new String[]{"🙌","👏","💪","🎉","🎊","🥳","❤️","⭐"};
+        } else {
+            category = "Jogo";
+            items = new String[]{"⚽","🏃","👟","🧤","🦵","💥","🎯","📺","🥅","🏟️","🚩","📣"};
         }
 
         TextView hint = new TextView(this);
-        hint.setText("Toque para inserir um símbolo de futebol na conversa");
-        hint.setTextColor(Color.LTGRAY); hint.setGravity(Gravity.CENTER);
+        hint.setText("Toque em uma bandeira ou símbolo para inserir diretamente no texto.");
+        hint.setTextColor(Color.LTGRAY); hint.setGravity(Gravity.CENTER); hint.setTextSize(11);
         root.addView(hint, new LinearLayout.LayoutParams(-1, 34));
 
         for (int i = 0; i < items.length; i += 4) {
@@ -488,14 +483,14 @@ public class ClubmojiImeService extends InputMethodService {
             root.addView(row, new LinearLayout.LayoutParams(-1, 58));
         }
 
-        TextView limitation = new TextView(this);
-        limitation.setText("Símbolos Unicode de futebol. Os escudos oficiais de clubes e seleções e as figurinhas personalizadas serão adicionados em uma etapa própria, com imagens licenciadas ou autorizadas.");
-        limitation.setTextColor(Color.LTGRAY); limitation.setTextSize(11);
-        limitation.setGravity(Gravity.CENTER); limitation.setPadding(8, 4, 8, 4);
-        root.addView(limitation, new LinearLayout.LayoutParams(-1, 48));
+        TextView note = new TextView(this);
+        note.setText("Bandeiras de seleções em emoji Unicode: entram como texto nas conversas. Escudos oficiais de clubes e seleções e mascotes ilustrados ainda dependem de imagens autorizadas/licenciamento.");
+        note.setTextColor(Color.LTGRAY); note.setTextSize(10);
+        note.setGravity(Gravity.CENTER); note.setPadding(8, 3, 8, 3);
+        root.addView(note, new LinearLayout.LayoutParams(-1, 52));
 
         LinearLayout back = new LinearLayout(this);
-        addButton(back, "ABC  Voltar ao teclado", 1, 48, () -> { football = false; render(); });
+        addButton(back, "ABC  Voltar ao teclado", 1, 46, () -> { football = false; render(); });
         root.addView(back);
     }
 
