@@ -13,18 +13,20 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Renders CLUBMOJI shortcodes as inline drawable spans inside an app
- * that explicitly integrates this SDK. It does not modify other apps.
+ * Renders CLUBMOJI shortcode tokens and assigned private-use code points as
+ * inline drawable spans inside an app that explicitly integrates this SDK.
+ * It cannot change how non-integrated third-party apps render messages.
  */
 public final class ClubmojiRenderer {
-    private static final Pattern TOKEN = Pattern.compile(":clubmoji:([a-z0-9_]+):");
+    private static final Pattern TOKEN = Pattern.compile(":clubmoji:([a-z0-9_]+):|([\\uE000-\\uE0FF])");
 
     private ClubmojiRenderer() { }
 
     /**
-     * Replaces known tokens with inline spans. Unknown tokens remain readable text.
-     * Map keys are stable club IDs (for example "spfc", "flamengo").
-     * Drawable assets and trademark permissions are supplied by the integrating app.
+     * Replaces known shortcodes or CLUBMOJI private-use characters with inline
+     * spans. Unknown shortcodes/code points remain readable as text/glyphs.
+     * Map keys are stable club IDs. Drawable assets and trademark permissions
+     * are supplied by the integrating app.
      */
     public static SpannableStringBuilder render(CharSequence source, Map<String, Drawable> crests) {
         SpannableStringBuilder result = new SpannableStringBuilder(source == null ? "" : source);
@@ -33,8 +35,8 @@ public final class ClubmojiRenderer {
     }
 
     /**
-     * Applies spans directly to an existing editable field without replacing its text.
-     * This preserves the cursor and avoids interrupting the keyboard's composing region.
+     * Applies spans directly to an existing editable field without replacing
+     * its text, preserving cursor position and IME composition.
      */
     public static void renderEditable(android.widget.EditText target, Map<String, Drawable> crests) {
         if (target == null) throw new IllegalArgumentException("EditText obrigatório");
@@ -55,7 +57,13 @@ public final class ClubmojiRenderer {
         if (crests == null || crests.isEmpty() || text.length() == 0) return;
         Matcher matcher = TOKEN.matcher(text);
         while (matcher.find()) {
-            Drawable drawable = crests.get(matcher.group(1));
+            String clubId;
+            if (matcher.group(1) != null) {
+                clubId = matcher.group(1);
+            } else {
+                clubId = ClubmojiEmojiCode.clubIdFor(text.charAt(matcher.start(2)));
+            }
+            Drawable drawable = clubId == null ? null : crests.get(clubId);
             if (drawable != null) {
                 text.setSpan(new CrestSpan(copyDrawable(drawable)), matcher.start(), matcher.end(),
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
