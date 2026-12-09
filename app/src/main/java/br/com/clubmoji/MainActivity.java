@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
     // Retain all loaded crests so adding another symbol preserves earlier inline spans.
     private final java.util.Map<String, android.graphics.drawable.Drawable> loadedCrests = new java.util.HashMap<>();
     private final java.util.Set<String> attemptedCrestLoads = new java.util.HashSet<>();
-    private static final java.util.regex.Pattern CLUBMOJI_TOKEN = java.util.regex.Pattern.compile(":clubmoji:([a-z0-9_]+):");
+    private static final java.util.regex.Pattern CLUBMOJI_TOKEN = java.util.regex.Pattern.compile(":clubmoji:([a-z0-9_]+):|([\\uE000-\\uE003])");
     private int accent=Color.rgb(0,190,220), page=0;
     private int bg=0xff070a0f,panel=0xff11161e,panel2=0xff171d27,muted=0xff97a3b2,line=0xff27313f,accent2=0xff148fa8,heroTop=0xff103344,keyBg=0xff1d232c,keyLine=0xff303a46;
     private static final int[][] PALETTES={
@@ -223,7 +223,16 @@ public class MainActivity extends Activity {
                 java.util.regex.Matcher matcher=CLUBMOJI_TOKEN.matcher(editable);
                 while(matcher.find()){
                     String id=matcher.group(1);
-                    if(!("spfc".equals(id)||"flamengo".equals(id)||"palmeiras".equals(id)||"brasil".equals(id)))continue;
+                    if(id==null){
+                        switch(editable.charAt(matcher.start(2))){
+                            case '\\uE000': id="spfc"; break;
+                            case '\\uE001': id="flamengo"; break;
+                            case '\\uE002': id="palmeiras"; break;
+                            case '\\uE003': id="brasil"; break;
+                            default: id=null;
+                        }
+                    }
+                    if(id==null||!("spfc".equals(id)||"flamengo".equals(id)||"palmeiras".equals(id)||"brasil".equals(id)))continue;
                     if(!loadedCrests.containsKey(id)&&attemptedCrestLoads.add(id))loadCrestForPreview(field,id);
                 }
                 br.com.clubmoji.sdk.ClubmojiRenderer.renderEditable(field,loadedCrests);
