@@ -1223,7 +1223,11 @@ public class ClubmojiImeService extends InputMethodService {
         b.setPadding(1,0,1,0);
         b.setIncludeFontPadding(false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,height,weight);
-        lp.setMargins(1,2,1,2); row.addView(b,lp);
+        // Mais espaço horizontal entre as letras para reduzir toques acidentais em duas teclas.
+        boolean letterKey = label.length() == 1 && Character.isLetter(label.charAt(0));
+        int horizontalGap = letterKey ? dp(4) : dp(1);
+        lp.setMargins(horizontalGap, dp(2), horizontalGap, dp(2));
+        row.addView(b,lp);
         b.setOnClickListener(v -> {
             SharedPreferences prefs = getSharedPreferences("clubmoji", MODE_PRIVATE);
             if (prefs.getBoolean("haptic", true)) v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
