@@ -32,6 +32,9 @@ import android.text.InputType;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
+import android.widget.EditText;
+import android.view.inputmethod.InputContentInfo;
+import android.content.ClipDescription;
 import android.widget.PopupMenu;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -67,9 +70,16 @@ public class ClubmojiImeService extends InputMethodService {
         if (clipboardManager == null || !clipboardManager.hasPrimaryClip()) return;
         ClipData clip = clipboardManager.getPrimaryClip();
         if (clip == null || clip.getItemCount() == 0) return;
-        CharSequence copied = clip.getItemAt(0).coerceToText(this);
-        if (copied == null || copied.length() == 0) return;
-        saveClipboardItem(copied.toString());
+        ClipData.Item item = clip.getItemAt(0);
+        CharSequence copied = item.coerceToText(this);
+        if (copied != null && copied.length() > 0) {
+            saveClipboardItem(copied.toString());
+        } else if (item.getUri() != null) {
+            getSharedPreferences("clubmoji", MODE_PRIVATE).edit()
+                .putString("clipboard_image_uri", item.getUri().toString())
+                .putString("clipboard_image_label", clip.getDescription() == null ? "Imagem copiada" : clip.getDescription().getLabel().toString())
+                .apply();
+        }
         if (clipboard && root != null) render();
     };
 
@@ -451,6 +461,13 @@ public class ClubmojiImeService extends InputMethodService {
             if ((prefix.isEmpty() || candidate.startsWith(prefix)) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
             if (matches.size() == 3) break;
         }
+        // Se não houver correspondência exata, oferecer palavras comuns em vez de deixar a faixa vazia.
+        if (matches.isEmpty() && !prefix.isEmpty()) {
+            for (String candidate : words) {
+                if (!candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
+                if (matches.size() == 3) break;
+            }
+        }
         while (matches.size() < 3) matches.add("");
         suggestionRow = new LinearLayout(this);
         suggestionRow.setGravity(Gravity.CENTER);
@@ -524,46 +541,133 @@ public class ClubmojiImeService extends InputMethodService {
 
     private void renderClipboard() {
         TextView title = new TextView(this);
-        title.setText("ÁREA DE TRANSFERÊNCIA  •  HISTÓRICO");
+        title.setText("ÁREA DE TRANSFERÊNCIA");
         title.setTextColor(Color.WHITE); title.setGravity(Gravity.CENTER);
         title.setTypeface(null, Typeface.BOLD);
-        root.addView(title, new LinearLayout.LayoutParams(-1, heightPx(42)));
+        root.addView(title, new LinearLayout.LayoutParams(-1, heightPx(34)));
+
+        LinearLayout actionsTop = new LinearLayout(this);
+        addButton(actionsTop, "＋ Escrever e fixar texto", 1, heightPx(42), this::showPinTextDialog);
+        root.addView(actionsTop,new LinearLayout.LayoutParams(-1,heightPx(44)));
+
+        TextView pinnedTitle = new TextView(this);
+        pinnedTitle.setText("📌 TEXTOS FIXADOS  •  TOQUE PARA COLAR / SEGURE PARA DESFIXAR");
+        pinnedTitle.setTextColor(accentSecondary); pinnedTitle.setTextSize(10);
+        pinnedTitle.setGravity(Gravity.CENTER_VERTICAL);
+        root.addView(pinnedTitle,new LinearLayout.LayoutParams(-1,heightPx(28)));
+        ArrayList<String> pinned = readPinnedTexts();
+        for (String item : pinned) {
+            Button paste = new Button(this);
+            paste.setText("📌 " + item);
+            paste.setAllCaps(false); paste.setTextSize(12); paste.setMaxLines(2);
+            paste.setGravity(Gravity.CENTER_VERTICAL);
+            paste.setOnClickListener(v -> commit(item));
+            paste.setOnLongClickListener(v -> { unpinText(item); render(); return true; });
+            root.addView(paste,new LinearLayout.LayoutParams(-1,heightPx(48)));
+        }
+
+        TextView historyTitle = new TextView(this);
+        historyTitle.setText("ITENS COPIADOS RECENTEMENTE");
+        historyTitle.setTextColor(accentSecondary); historyTitle.setTextSize(10);
+        historyTitle.setGravity(Gravity.CENTER_VERTICAL);
+        root.addView(historyTitle,new LinearLayout.LayoutParams(-1,heightPx(28)));
 
         ClipboardManager cm = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null && cm.hasPrimaryClip()) {
             ClipData clip = cm.getPrimaryClip();
             if (clip != null && clip.getItemCount() > 0) {
-                CharSequence value = clip.getItemAt(0).coerceToText(this);
+                ClipData.Item item = clip.getItemAt(0);
+                CharSequence value = item.coerceToText(this);
                 if (value != null && value.length() > 0) saveClipboardItem(value.toString());
+                else if (item.getUri() != null) {
+                    getSharedPreferences("clubmoji", MODE_PRIVATE).edit()
+                        .putString("clipboard_image_uri", item.getUri().toString())
+                        .putString("clipboard_image_label", "Print/imagem copiado").apply();
+                }
             }
+        }
+        String imageUri = getSharedPreferences("clubmoji", MODE_PRIVATE).getString("clipboard_image_uri", "");
+        if (!imageUri.isEmpty()) {
+            Button imageItem = new Button(this);
+            imageItem.setText("🖼️ " + getSharedPreferences("clubmoji", MODE_PRIVATE).getString("clipboard_image_label", "Imagem/print copiado") + " • toque para inserir");
+            imageItem.setAllCaps(false); imageItem.setTextSize(11);
+            imageItem.setOnClickListener(v -> pasteClipboardImage(imageUri));
+            root.addView(imageItem,new LinearLayout.LayoutParams(-1,heightPx(48)));
         }
 
         ArrayList<String> history = readClipboardHistory();
-        if (history.isEmpty()) {
+        if (history.isEmpty() && pinned.isEmpty() && imageUri.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText("Seu histórico aparecerá aqui quando você copiar textos em outros aplicativos.");
+            empty.setText("Copie um texto ou uma imagem para vê-los aqui. Você também pode escrever e fixar seus próprios textos.");
             empty.setTextColor(Color.LTGRAY); empty.setGravity(Gravity.CENTER);
-            root.addView(empty, new LinearLayout.LayoutParams(-1, heightPx(90)));
-        } else {
-            for (String item : history) {
-                Button paste = new Button(this);
-                paste.setText(item);
-                paste.setAllCaps(false);
-                paste.setTextSize(13);
-                paste.setMaxLines(2);
-                paste.setGravity(Gravity.CENTER_VERTICAL);
-                paste.setOnClickListener(v -> commit(item));
-                root.addView(paste, new LinearLayout.LayoutParams(-1, heightPx(58)));
-            }
+            root.addView(empty,new LinearLayout.LayoutParams(-1,heightPx(64)));
+        }
+        for (String item : history) {
+            Button paste = new Button(this);
+            paste.setText(item);
+            paste.setAllCaps(false); paste.setTextSize(12); paste.setMaxLines(2);
+            paste.setGravity(Gravity.CENTER_VERTICAL);
+            paste.setOnClickListener(v -> commit(item));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,heightPx(48));
+            lp.bottomMargin=dp(2); root.addView(paste,lp);
         }
 
         LinearLayout actions = new LinearLayout(this);
-        addButton(actions, "Limpar histórico", 1, heightPx(48), () -> {
-            getSharedPreferences("clubmoji", MODE_PRIVATE).edit().remove("clipboard_history").apply();
+        addButton(actions, "Limpar histórico", 1, heightPx(42), () -> {
+            getSharedPreferences("clubmoji", MODE_PRIVATE).edit().remove("clipboard_history").remove("clipboard_image_uri").apply();
             render();
         });
-        addButton(actions, "Voltar ao teclado", 1, heightPx(48), () -> { clipboard = false; render(); });
+        addButton(actions, "Voltar", 1, heightPx(42), () -> { clipboard = false; render(); });
         root.addView(actions);
+    }
+
+    private void showPinTextDialog() {
+        EditText input = new EditText(this);
+        input.setHint("Digite o texto que deseja deixar fixado");
+        input.setMinLines(2); input.setMaxLines(5);
+        new AlertDialog.Builder(this).setTitle("Escrever texto fixado").setView(input)
+            .setNegativeButton("Cancelar", (d,w) -> {})
+            .setPositiveButton("Fixar", (d,w) -> {
+                String value=input.getText().toString().trim();
+                if (!value.isEmpty()) { pinText(value); render(); }
+            }).show();
+    }
+
+    private ArrayList<String> readPinnedTexts() {
+        ArrayList<String> items=new ArrayList<>();
+        try {
+            JSONArray json=new JSONArray(getSharedPreferences("clubmoji",MODE_PRIVATE).getString("pinned_texts","[]"));
+            for(int i=0;i<json.length();i++){String v=json.optString(i,"");if(!v.isEmpty())items.add(v);}
+        } catch(Exception ignored) {}
+        return items;
+    }
+
+    private void pinText(String value) {
+        ArrayList<String> items=readPinnedTexts();
+        items.remove(value); items.add(0,value);
+        while(items.size()>20) items.remove(items.size()-1);
+        JSONArray json=new JSONArray(); for(String v:items)json.put(v);
+        getSharedPreferences("clubmoji",MODE_PRIVATE).edit().putString("pinned_texts",json.toString()).apply();
+    }
+
+    private void unpinText(String value) {
+        ArrayList<String> items=readPinnedTexts(); items.remove(value);
+        JSONArray json=new JSONArray(); for(String v:items)json.put(v);
+        getSharedPreferences("clubmoji",MODE_PRIVATE).edit().putString("pinned_texts",json.toString()).apply();
+    }
+
+    private void pasteClipboardImage(String rawUri) {
+        try {
+            Uri uri=Uri.parse(rawUri);
+            InputConnection ic=getCurrentInputConnection();
+            if(ic==null) return;
+            ClipDescription description=new ClipDescription("Imagem copiada",new String[]{"image/*"});
+            InputContentInfo content=new InputContentInfo(uri,description,null);
+            boolean accepted=android.os.Build.VERSION.SDK_INT>=25 && ic.commitContent(content,InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION,null);
+            if(!accepted) android.widget.Toast.makeText(this,"Este aplicativo não aceita imagens coladas pelo teclado. Use Compartilhar no print.",android.widget.Toast.LENGTH_LONG).show();
+        } catch(Exception e) {
+            android.widget.Toast.makeText(this,"Não foi possível inserir esta imagem neste aplicativo.",android.widget.Toast.LENGTH_SHORT).show();
+        }
     }
 
     private ArrayList<String> readClipboardHistory() {
