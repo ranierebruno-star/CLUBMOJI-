@@ -38,6 +38,7 @@ import android.content.ClipDescription;
 import android.widget.PopupMenu;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.ScrollView;
 import androidx.core.content.ContextCompat;
 import java.util.ArrayList;
 import org.json.JSONArray;
@@ -270,7 +271,7 @@ public class ClubmojiImeService extends InputMethodService {
 
     private int selectedEmojiCategory = 0;
 
-    private static final String[][] EMOJI_CATEGORIES = {
+    private static final String[] EMOJI_CATEGORIES = {
         "😀 😃 😄 😁 😆 😅 😂 🤣 🥲 🥹 ☺️ 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 🙂‍↕️ 🙂‍↔️ 😏 😒 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😶‍🌫️ 😱 😨 😰 😥 😓 🤗 🤔 🫣 🤭 🫢 🫡 🤫 🫠 🤥 😶 😐 😑 😬 🫨 🫥 😮 😯 😦 😧 😮‍💨 😲 🥱 😴 🤤 😪 😵 😵‍💫 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕",
         "👋 🤚 🖐️ ✋ 🖖 🫱 🫲 🫳 🫴 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 🫵 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 🦿 🦵 🦶 👂 🦻 👃 🧠 🫀 🫁 🦷 🦴 👀 👁️ 👅 👄 🫦 👶 🧒 👦 👧 🧑 👨 👩 🧔 👱 🧓 👴 👵 🙍 🙎 🙅 🙆 💁 🙋 🧏 🙇 🤦 🤷 🧑‍⚕️ 🧑‍🎓 🧑‍🏫 🧑‍⚖️ 🧑‍🌾 🧑‍🍳 🧑‍🔧 🧑‍💻 🧑‍🚀 🧑‍🚒 👮 🕵️ 💂 🥷 👷 🤴 👸 👳 🧕 🤵 👰 🤰 🫃 🫄 🤱 👼 🎅 🤶 🧑‍🎄",
         "🐵 🙈 🙉 🙊 🐒 🦍 🦧 🐶 🐕 🦮 🐕‍🦺 🐩 🐺 🦊 🦝 🐱 🐈 🐈‍⬛ 🦁 🐯 🐅 🐆 🐴 🫎 🫏 🐎 🦄 🦓 🦌 🦬 🐮 🐂 🐃 🐄 🐷 🐖 🐗 🐽 🐏 🐑 🐐 🐪 🐫 🦙 🦒 🐘 🦣 🦏 🦛 🐭 🐁 🐀 🐹 🐰 🐇 🐿️ 🦫 🦔 🦇 🐻 🐻‍❄️ 🐨 🐼 🦥 🦦 🦨 🦘 🦡 🐾 🦃 🐔 🐓 🐣 🐤 🐥 🐦 🐧 🕊️ 🦅 🦆 🦢 🦉 🦤 🪶 🦩 🦚 🦜 🪽 🐸 🐊 🐢 🦎 🐍 🐲 🐉 🦕 🦖 🐳 🐋 🐬 🦭 🐟 🐠 🐡 🦈 🐙 🐚 🪸 🪼 🦀 🦞 🦐 🦑 🦪 🪲 🐌 🦋 🐛 🐜 🐝 🪱 🐞 🦗 🕷️ 🕸️ 🦂 🦟 🪰 🪳 🪻",
@@ -340,6 +341,32 @@ public class ClubmojiImeService extends InputMethodService {
         pane.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
     }
 
+    private void addClubEmoji(LinearLayout parent, String id, String name) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        GradientDrawable tile = new GradientDrawable();
+        tile.setColor(keyBackground); tile.setCornerRadius(dp(10)); tile.setStroke(dp(1),keyBorder);
+        item.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF),tile,null));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-1,1f);
+        params.setMargins(dp(5),dp(2),dp(5),dp(2)); parent.addView(item,params);
+        ImageView image=new ImageView(this); image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setContentDescription("Escudo de "+name);
+        item.addView(image,new LinearLayout.LayoutParams(dp(34),dp(34)));
+        TextView label=new TextView(this); label.setText(name); label.setTextColor(Color.WHITE);
+        label.setTextSize(9); label.setGravity(Gravity.CENTER);
+        item.addView(label,new LinearLayout.LayoutParams(-1,heightPx(24)));
+        Uri uri=Uri.parse("content://br.com.clubmoji.crestprovider/"+id+".png");
+        new Thread(() -> {
+            android.graphics.Bitmap bitmap=null;
+            try(InputStream stream=getContentResolver().openInputStream(uri)){if(stream!=null)bitmap=BitmapFactory.decodeStream(stream);}
+            catch(Exception ignored){}
+            final android.graphics.Bitmap result=bitmap;
+            image.post(() -> { if(result!=null){image.setImageBitmap(result);item.setOnClickListener(v->insertClubCrest(id,name));}
+                else label.setText(name+" • indisponível"); });
+        },"clubmoji-emoji-"+id).start();
+    }
+
     private void renderEmojiGroup(int group) {
         if (root == null) return;
         selectedEmojiCategory=group;
@@ -349,7 +376,7 @@ public class ClubmojiImeService extends InputMethodService {
         ScrollView scroll = new ScrollView(this);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        String[] items = EMOJI_CATEGORIES[Math.max(0,Math.min(8,group))].split(" ");
+        String[] items = EMOJI_CATEGORIES[Math.max(0,Math.min(8,group))].split("\\s+");
         for (int i=0;i<items.length;i+=8) {
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER);
