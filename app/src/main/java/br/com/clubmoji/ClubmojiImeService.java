@@ -266,7 +266,7 @@ public class ClubmojiImeService extends InputMethodService {
             {"👏","🙌","💪","🤝","👍","👎","🙏","✊","🤍","❤️","💙","🖤"},
             {"🎉","🎊","🥳","🎯","🏅","📺","🎮","🎵","🌍","💥","⚡","👑"}
         };
-        String[] names = {"Rostos","Futebol","Gestos","Extras"};
+        String[] names = {"Rostos","Futebol","Gestos","Extras","Clubes"};
         LinearLayout tabs = new LinearLayout(this);
         for (int i=0;i<names.length;i++) {
             final int group=i;
@@ -279,10 +279,73 @@ public class ClubmojiImeService extends InputMethodService {
         renderEmojiGroup(1);
     }
 
+    private void renderClubEmojiGroup() {
+        TextView note = new TextView(this);
+        note.setText("ESCUDOS OFICIAIS • TOQUE PARA INSERIR");
+        note.setTextColor(accentSecondary);
+        note.setTextSize(10);
+        note.setGravity(Gravity.CENTER);
+        root.addView(note, 3, new LinearLayout.LayoutParams(-1, heightPx(30)));
+
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER);
+        row.setPadding(dp(12), dp(8), dp(12), dp(8));
+        addClubEmoji(row, "spfc", "São Paulo FC");
+        addClubEmoji(row, "flamengo", "Flamengo");
+        root.addView(row, 4, new LinearLayout.LayoutParams(-1, heightPx(112)));
+    }
+
+    private void addClubEmoji(LinearLayout parent, String id, String name) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        GradientDrawable tile = new GradientDrawable();
+        tile.setColor(keyBackground);
+        tile.setCornerRadius(dp(14));
+        tile.setStroke(dp(1), keyBorder);
+        item.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), tile, null));
+        LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(0, -1, 1f);
+        itemParams.setMargins(dp(8), dp(2), dp(8), dp(2));
+        parent.addView(item, itemParams);
+
+        ImageView image = new ImageView(this);
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setContentDescription("Emoji do escudo de " + name);
+        item.addView(image, new LinearLayout.LayoutParams(dp(64), dp(68)));
+
+        TextView label = new TextView(this);
+        label.setText(name);
+        label.setTextColor(Color.WHITE);
+        label.setTextSize(11);
+        label.setGravity(Gravity.CENTER);
+        item.addView(label, new LinearLayout.LayoutParams(-1, heightPx(24)));
+
+        Uri uri = Uri.parse("content://br.com.clubmoji.crestprovider/" + id + ".png");
+        new Thread(() -> {
+            android.graphics.Bitmap bitmap = null;
+            try (InputStream stream = getContentResolver().openInputStream(uri)) {
+                if (stream != null) bitmap = BitmapFactory.decodeStream(stream);
+            } catch (Exception ignored) { }
+            final android.graphics.Bitmap result = bitmap;
+            image.post(() -> {
+                if (result != null) {
+                    image.setImageBitmap(result);
+                    item.setOnClickListener(v -> insertClubCrest(id, name));
+                } else {
+                    label.setText(name + " • indisponível");
+                }
+            });
+        }, "clubmoji-emoji-" + id).start();
+    }
+
     private void renderEmojiGroup(int group) {
         // Replace only the emoji grid, keeping the category bar and return action.
         if (root == null) return;
         while (root.getChildCount() > 4) root.removeViewAt(3);
+        if (group == 4) {
+            renderClubEmojiGroup();
+            return;
+        }
         String[][] groups = {
             {"😀","😃","😄","😁","😎","🥹","😂","🤣","😍","🤩","😢","😭"},
             {"⚽","🏆","🥇","🥈","🥉","🏟️","🥅","📣","🚩","🔥","⭐","💚"},
