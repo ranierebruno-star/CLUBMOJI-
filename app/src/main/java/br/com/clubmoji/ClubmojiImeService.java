@@ -126,7 +126,7 @@ public class ClubmojiImeService extends InputMethodService {
         toolbar.setPadding(2, 2, 2, 2);
         toolbar.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{surfaceBackground, keyBackground}));
         toolbar.setElevation(2f);
-        addButton(toolbar, "⚽", 1, 44, () -> { football = !football; clipboard = false; emoji = false; render(); });
+        addButton(toolbar, currentThemeMark(), 1, 44, () -> { football = !football; clipboard = false; emoji = false; render(); });
         addButton(toolbar, "☺", 1, 44, () -> { emoji = !emoji; football = false; clipboard = false; render(); });
         addButton(toolbar, "▤", 1, 44, () -> { if (isPasswordField()) { android.widget.Toast.makeText(this, "Área de transferência desativada em campos de senha.", android.widget.Toast.LENGTH_SHORT).show(); return; } clipboard = !clipboard; football = false; emoji = false; render(); });
         addButton(toolbar, "✦", 1, 44, this::showEditingTools);
@@ -452,6 +452,8 @@ public class ClubmojiImeService extends InputMethodService {
         getSharedPreferences("clubmoji", MODE_PRIVATE).edit().putString("clipboard_history", json.toString()).apply();
     }
 
+    private String currentThemeMark() { int i=getSharedPreferences("clubmoji",MODE_PRIVATE).getInt("theme_index",0); String[] marks={"⚽","SPFC","CRF","SEP","🇧🇷","🇦🇷","RM","FCB","MC","◈","IM","J"}; return marks[Math.max(0,Math.min(marks.length-1,i))]; }
+
     private void renderFootball() {
         TextView heading = new TextView(this);
         heading.setText("CLUBMOJI  •  FUTEBOL");
@@ -468,7 +470,7 @@ public class ClubmojiImeService extends InputMethodService {
 
         String[] items;
         if ("Seleções".equals(category)) {
-            items = new String[]{"🇧🇷","🇦🇷","🇵🇹","🇫🇷","🇩🇪","🇪🇸","🇬🇧","🇮🇹","🇺🇾","🇯🇵","🇲🇽","🇺🇸","🇳🇱","🇭🇷","🇲🇦","🇨🇴"};
+            items = new String[]{"🇧🇷","🇦🇷","🇵🇹","🇫🇷","🇩🇪","🇪🇸","🇬🇧","🇮🇹","🇺🇾","🇯🇵","🇲🇽","🇺🇸","🇳🇱","🇭🇷","🇲🇦","🇨🇴","🇧🇪","🇨🇭","🇩🇰","🇸🇪","🇳🇴","🇰🇷","🇨🇦","🇦🇺","🇸🇳","🇳🇬","🇪🇬","🇨🇱","🇵🇪","🇪🇨","🇹🇷","🇵🇱","🇷🇸","🇦🇹","🏴󠁧󠁢󠁳󠁣󠁴󠁿","🏴󠁧󠁢󠁷󠁬󠁿"};
         } else if ("Títulos".equals(category)) {
             items = new String[]{"🏆","🥇","🥈","🥉","🏅","🎖️","⚽","🔥"};
         } else if ("Torcida".equals(category)) {
@@ -479,7 +481,7 @@ public class ClubmojiImeService extends InputMethodService {
         }
 
         TextView hint = new TextView(this);
-        hint.setText("Toque em uma bandeira ou símbolo para inserir diretamente no texto.");
+        hint.setText("Bandeiras e símbolos de futebol • toque para inserir no texto.");
         hint.setTextColor(Color.LTGRAY); hint.setGravity(Gravity.CENTER); hint.setTextSize(11);
         root.addView(hint, new LinearLayout.LayoutParams(-1, 34));
 
@@ -494,7 +496,7 @@ public class ClubmojiImeService extends InputMethodService {
         }
 
         TextView note = new TextView(this);
-        note.setText("Bandeiras de seleções em emoji Unicode: entram como texto nas conversas. Escudos oficiais de clubes e seleções e mascotes ilustrados ainda dependem de imagens autorizadas/licenciamento.");
+        note.setText("As bandeiras são emojis Unicode inseridos como texto. Escudos de clubes, mascotes e emblemas ilustrados ainda não estão disponíveis: exigem uma biblioteca de imagens e integração de inserção, além das autorizações de uso.");
         note.setTextColor(Color.LTGRAY); note.setTextSize(10);
         note.setGravity(Gravity.CENTER); note.setPadding(8, 3, 8, 3);
         root.addView(note, new LinearLayout.LayoutParams(-1, 52));
