@@ -1181,7 +1181,6 @@ public class ClubmojiImeService extends InputMethodService {
         if (start == typed.length()) return;
         String word = typed.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
         String correction = commonCorrection(word);
-        if (correction == null) correction = bestDictionaryCorrection(word);
         if (correction == null || correction.equalsIgnoreCase(word)) {
             rememberWord(word);
             return;
@@ -1246,9 +1245,6 @@ public class ClubmojiImeService extends InputMethodService {
                 }
             default:
                 switch (word) {
-                    case "vc": return "você";
-                    case "tb": return "também";
-                    case "ta": return "está";
                     case "nao": return "não";
                     case "obg": return "obrigado";
                     case "voce": return "você";
