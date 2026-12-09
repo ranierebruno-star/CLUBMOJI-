@@ -476,54 +476,31 @@ public class ClubmojiImeService extends InputMethodService {
 
     private void renderFootball() {
         TextView heading = new TextView(this);
-        heading.setText("CLUBMOJI  •  FUTEBOL");
-        heading.setTextColor(Color.WHITE); heading.setTypeface(null, Typeface.BOLD);
-        heading.setGravity(Gravity.CENTER);
+        heading.setText("CLUBMOJI  •  CENTRAL DO FUTEBOL");
+        heading.setTextColor(Color.WHITE); heading.setTypeface(null, Typeface.BOLD); heading.setGravity(Gravity.CENTER);
         root.addView(heading, new LinearLayout.LayoutParams(-1, 36));
-
-        LinearLayout tabs = new LinearLayout(this);
-        String[] categories = {"Seleções","Jogo","Títulos","Torcida"};
-        for (String c : categories) {
-            addButton(tabs, c, 1, 40, () -> { category = c; render(); });
+        String[] categories = {"Seleções","Jogo","Bolas","Equipamentos","Títulos","Competições","Torcida","Arbitragem"};
+        for (int r=0;r<2;r++) {
+            LinearLayout tabs=new LinearLayout(this);
+            for(int i=r*4;i<r*4+4;i++){ final String selected=categories[i]; addButton(tabs,selected,1,38,()->{category=selected;render();}); }
+            root.addView(tabs,new LinearLayout.LayoutParams(-1,42));
         }
-        root.addView(tabs, new LinearLayout.LayoutParams(-1, 46));
-
         String[] items;
-        if ("Seleções".equals(category)) {
-            items = new String[]{"🇧🇷","🇦🇷","🇵🇹","🇫🇷","🇩🇪","🇪🇸","🇬🇧","🇮🇹","🇺🇾","🇯🇵","🇲🇽","🇺🇸","🇳🇱","🇭🇷","🇲🇦","🇨🇴","🇧🇪","🇨🇭","🇩🇰","🇸🇪","🇳🇴","🇰🇷","🇨🇦","🇦🇺","🇸🇳","🇳🇬","🇪🇬","🇨🇱","🇵🇪","🇪🇨","🇹🇷","🇵🇱","🇷🇸","🇦🇹","🏴󠁧󠁢󠁳󠁣󠁴󠁿","🏴󠁧󠁢󠁷󠁬󠁿"};
-        } else if ("Títulos".equals(category)) {
-            items = new String[]{"🏆","🥇","🥈","🥉","🏅","🎖️","⚽","🔥"};
-        } else if ("Torcida".equals(category)) {
-            items = new String[]{"🙌","👏","💪","🎉","🎊","🥳","❤️","⭐"};
-        } else {
-            category = "Jogo";
-            items = new String[]{"⚽","🏃","👟","🧤","🦵","💥","🎯","📺","🥅","🏟️","🚩","📣"};
-        }
-
-        TextView hint = new TextView(this);
-        hint.setText("Bandeiras e símbolos de futebol • toque para inserir no texto.");
-        hint.setTextColor(Color.LTGRAY); hint.setGravity(Gravity.CENTER); hint.setTextSize(11);
-        root.addView(hint, new LinearLayout.LayoutParams(-1, 34));
-
-        for (int i = 0; i < items.length; i += 4) {
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER);
-            for (int j = i; j < Math.min(i + 4, items.length); j++) {
-                final String item = items[j];
-                addButton(row, item, 1, 54, () -> commit(item));
-            }
-            root.addView(row, new LinearLayout.LayoutParams(-1, 58));
-        }
-
-        TextView note = new TextView(this);
-        note.setText("As bandeiras são emojis Unicode inseridos como texto. Escudos de clubes, mascotes e emblemas ilustrados ainda não estão disponíveis: exigem uma biblioteca de imagens e integração de inserção, além das autorizações de uso.");
-        note.setTextColor(Color.LTGRAY); note.setTextSize(10);
-        note.setGravity(Gravity.CENTER); note.setPadding(8, 3, 8, 3);
-        root.addView(note, new LinearLayout.LayoutParams(-1, 52));
-
-        LinearLayout back = new LinearLayout(this);
-        addButton(back, "ABC  Voltar ao teclado", 1, 46, () -> { football = false; render(); });
-        root.addView(back);
+        if ("Seleções".equals(category)) items=new String[]{"🇧🇷","🇦🇷","🇵🇹","🇫🇷","🇩🇪","🇪🇸","🇬🇧","🇮🇹","🇺🇾","🇯🇵","🇲🇽","🇺🇸","🇳🇱","🇭🇷","🇲🇦","🇨🇴","🇧🇪","🇨🇭","🇩🇰","🇸🇪","🇳🇴","🇰🇷","🇨🇦","🇦🇺","🇸🇳","🇳🇬","🇪🇬","🇨🇱","🇵🇪","🇪🇨","🇹🇷","🇵🇱","🇷🇸","🇦🇹","🇬🇭","🇨🇲","🇨🇷","🇯🇲","🇮🇷","🇸🇦","🇶🇦","🇳🇿","🇺🇦","🇬🇷","🇨🇿","🇷🇴","🇮🇸","🇿🇦"};
+        else if ("Títulos".equals(category)) items=new String[]{"🏆","🥇","🥈","🥉","🏅","🎖️","🏵️","👑","⚽","🔥","✨","💫","🏆","🥇","🏅","🌟"};
+        else if ("Torcida".equals(category)) items=new String[]{"🙌","👏","💪","🎉","🎊","🥳","❤️","⭐","🖤","🤍","💙","❤️‍🔥","📣","📢","🥁","🚩","🏳️","🤝","✊","🙏","💚","💛","💙","🪇"};
+        else if ("Bolas".equals(category)) items=new String[]{"⚽","🏀","🏈","⚾","🥎","🏐","🎾","🏉","🥏","🎱","🔴","🟠","🟡","🟢","🔵","⚫"};
+        else if ("Equipamentos".equals(category)) items=new String[]{"👕","🩳","🧦","👟","🥾","🧤","🧢","🎽","🦺","🎒","📋","🩹","🩼","💧","📸","🪡"};
+        else if ("Competições".equals(category)) items=new String[]{"🌎","🌍","🌏","🏟️","🏆","🥇","🎟️","🎫","📺","📡","🗓️","📅","🎆","✨","🌟","🏁"};
+        else if ("Arbitragem".equals(category)) items=new String[]{"🟨","🟥","🟩","🚩","🏳️","⏱️","⏰","⌚","📏","📐","📝","📒","🔍","👨‍⚖️","👩‍⚖️","📣"};
+        else items=new String[]{"⚽","🏃","🏃‍♂️","🏃‍♀️","🥅","🏟️","🧤","👟","🦵","💥","🎯","📺","🚩","📣","🤸","🤾","💨","💦","🧠","💪","🫀","🫁","🏁","🛝"};
+        TextView hint=new TextView(this); hint.setText("Toque em um símbolo para inserir no texto."); hint.setTextColor(Color.LTGRAY); hint.setGravity(Gravity.CENTER); hint.setTextSize(10);
+        root.addView(hint,new LinearLayout.LayoutParams(-1,30));
+        for(int i=0;i<items.length;i+=4){ LinearLayout row=new LinearLayout(this); row.setGravity(Gravity.CENTER); for(int j=i;j<Math.min(i+4,items.length);j++){final String item=items[j];addButton(row,item,1,52,()->commit(item));} root.addView(row,new LinearLayout.LayoutParams(-1,55)); }
+        TextView note=new TextView(this); note.setText("Escudos oficiais e mascotes ilustrados terão uma galeria própria. Não serão trocados por abreviações ou emojis genéricos; exigem direitos de uso e suporte de inserção de imagem."); note.setTextColor(Color.LTGRAY); note.setTextSize(9); note.setGravity(Gravity.CENTER); note.setPadding(8,2,8,2);
+        root.addView(note,new LinearLayout.LayoutParams(-1,44));
+        LinearLayout back=new LinearLayout(this); addButton(back,"ABC  Voltar ao teclado",1,42,()->{football=false;render();}); root.addView(back);
+        applyKeyboardWidth();
     }
 
     private void addKeyRow(String keys, int height) {
