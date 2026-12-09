@@ -837,7 +837,8 @@ public class ClubmojiImeService extends InputMethodService {
             choice.setOnClickListener(chosen.isEmpty() ? null : v -> {
                 InputConnection current = getCurrentInputConnection();
                 if (current == null) return;
-                replaceCurrentWord(current, expectedPrefix, chosen);
+                if (expectedPrefix.isEmpty()) current.commitText(chosen, 1);
+                else replaceCurrentWord(current, expectedPrefix, chosen);
                 refreshSuggestions();
             });
         }
