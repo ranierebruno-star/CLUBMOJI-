@@ -1114,12 +1114,28 @@ public class ClubmojiImeService extends InputMethodService {
     private void insertClubCrest(String id, String name) {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) {
-            android.widget.Toast.makeText(this, "Abra um campo de texto para inserir o símbolo.", android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(this, "Abra um campo de texto para inserir o escudo.", android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
-        // commitText envia caracteres Unicode normais: não cria anexo, figurinha ou imagem.
-        ic.commitText(clubmojiText(id), 1);
-        android.widget.Toast.makeText(this, "Caractere de " + name + " inserido. Para exibir o escudo fora do teclado, o app precisa reconhecer a fonte CLUBMOJI.", android.widget.Toast.LENGTH_LONG).show();
+        // Envia o PNG oficial como conteúdo inline pela API de teclado Android.
+        // Não usa caractere PUA: o app de destino precisa aceitar commitContent(image/png).
+        if (android.os.Build.VERSION.SDK_INT < 25) {
+            android.widget.Toast.makeText(this, "A inserção inline de escudos exige Android 7.1 ou superior e suporte do aplicativo de destino.", android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            Uri uri = Uri.parse("content://br.com.clubmoji.crestprovider/" + id + ".png");
+            ClipDescription description = new ClipDescription("Escudo " + name, new String[]{"image/png"});
+            InputContentInfo content = new InputContentInfo(uri, description, null);
+            boolean accepted = ic.commitContent(content, InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
+            if (accepted) {
+                android.widget.Toast.makeText(this, "Escudo enviado ao campo de mensagem.", android.widget.Toast.LENGTH_SHORT).show();
+            } else {
+                android.widget.Toast.makeText(this, "Este aplicativo não aceita escudos inline pelo teclado. O CLUBMOJI não inseriu um símbolo falso.", android.widget.Toast.LENGTH_LONG).show();
+            }
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, "Não foi possível inserir o escudo neste aplicativo.", android.widget.Toast.LENGTH_LONG).show();
+        }
         render();
     }
 
