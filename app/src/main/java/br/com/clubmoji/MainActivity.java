@@ -32,6 +32,7 @@ public class MainActivity extends Activity {
     private static final int[] THEME_COLORS={0xff00bedc,0xffd51f3b,0xffe21d36,0xff08a66a,0xffb9c4d0};
 
     @Override public void onCreate(Bundle state){super.onCreate(state);prefs=getSharedPreferences("clubmoji",MODE_PRIVATE);accent=prefs.getInt("accent",THEME_COLORS[0]);showPage(0);}
+    @Override protected void onResume(){super.onResume();if(prefs!=null)showPage(page);}
     private GradientDrawable shape(int color,int radius,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
     private GradientDrawable gradient(int a,int b,int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{a,b});d.setCornerRadius(dp(radius));return d;}
     private RippleDrawable ripple(int fill,int radius,int stroke){return new RippleDrawable(ColorStateList.valueOf(0x35ffffff),shape(fill,radius,stroke),null);}
@@ -50,7 +51,7 @@ public class MainActivity extends Activity {
         LinearLayout brand=col();pad(brand,10,0,0,0);
         brand.addView(txt("CLUBMOJI",22,Color.WHITE,true));brand.addView(txt("SEU FUTEBOL. SUA IDENTIDADE.",9,muted,true));
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        TextView status=txt("●  BETA",10,accent,true);status.setBackground(shape(0xff10232c,30,0));pad(status,12,8,12,8);status.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("CLUBMOJI • versão de testes").setMessage("Esta versão está em desenvolvimento. Algumas funções são básicas ou ainda estão planejadas. O catálogo de escudos e mascotes oficiais depende de licenciamento.").setPositiveButton("Entendi",null).show());header.addView(status);
+        TextView status=txt("●  BETA",10,accent,true);status.setContentDescription("Informações da versão de testes");status.setBackground(shape(0xff10232c,30,0));pad(status,12,8,12,8);status.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("CLUBMOJI • versão de testes").setMessage("Esta versão está em desenvolvimento. Algumas funções são básicas ou ainda estão planejadas. O catálogo de escudos e mascotes oficiais depende de licenciamento.").setPositiveButton("Entendi",null).show());header.addView(status);
         root.addView(header);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
         pageContent=col();pad(pageContent,18,10,18,24);scroll.addView(pageContent);
@@ -58,7 +59,7 @@ public class MainActivity extends Activity {
         buildPage(selected);
         LinearLayout bottom=row();bottom.setBackgroundColor(0xff0d121a);pad(bottom,8,7,8,10);
         String[] icons={"⌂","✦","▦","◉"};
-        for(int i=0;i<TAB.length;i++){final int ix=i;LinearLayout item=col();item.setGravity(Gravity.CENTER);TextView ic=txt(icons[i],21,i==selected?accent:muted,true);ic.setGravity(Gravity.CENTER);TextView label=txt(TAB[i],10,i==selected?Color.WHITE:muted,i==selected);label.setGravity(Gravity.CENTER);item.addView(ic);space(item,4);item.addView(label);item.setBackground(i==selected?shape(0xff17232d,16,0):null);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(52),1);lp.setMargins(dp(3),0,dp(3),0);bottom.addView(item,lp);item.setOnClickListener(v->showPage(ix));}
+        for(int i=0;i<TAB.length;i++){final int ix=i;LinearLayout item=col();item.setGravity(Gravity.CENTER);item.setBackground(ripple(i==selected?0xff17232d:0xff0d121a,14,0));item.setContentDescription(TAB[i]);TextView ic=txt(icons[i],21,i==selected?accent:muted,true);ic.setGravity(Gravity.CENTER);TextView label=txt(TAB[i],10,i==selected?Color.WHITE:muted,i==selected);label.setGravity(Gravity.CENTER);item.addView(ic);space(item,4);item.addView(label);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(56),1);lp.setMargins(dp(3),0,dp(3),0);bottom.addView(item,lp);item.setOnClickListener(v->showPage(ix));}
         root.addView(bottom);setContentView(root);
     }
     private void heading(String eyebrow,String title,String sub){TextView e=txt(eyebrow.toUpperCase(),10,accent,true);pageContent.addView(e);space(pageContent,8);pageContent.addView(txt(title,27,Color.WHITE,true));TextView d=txt(sub,13,muted,false);d.setLineSpacing(dp(3),1f);pad(d,0,7,0,18);pageContent.addView(d);}
@@ -75,7 +76,7 @@ public class MainActivity extends Activity {
         TextView big=txt("Sua conversa.\nSua torcida.",29,Color.WHITE,true);big.setLineSpacing(dp(2),1f);hero.addView(big);
         TextView sub=txt("A identidade do futebol dentro do seu teclado.",13,0xffc4d3df,false);pad(sub,0,9,0,16);hero.addView(sub);
         TextView open=txt("PERSONALIZAR TECLADO  →",12,0xff80e6f4,true);open.setLetterSpacing(.04f);pad(open,0,10,0,4);hero.addView(open);open.setOnClickListener(v->showPage(1));
-        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.bottomMargin=dp(16);pageContent.addView(hero,hp);
+        hero.setElevation(dp(3));LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.bottomMargin=dp(16);pageContent.addView(hero,hp);
         LinearLayout setup=card();LinearLayout top=row();top.addView(txt("Configuração do teclado",16,Color.WHITE,true),new LinearLayout.LayoutParams(0,-2,1));top.addView(pill(selected()?"ATIVO":"CONFIGURAR",selected()?0xff55d69b:0xffffc66d));setup.addView(top);space(setup,7);
         setup.addView(txt(enabled()?"CLUBMOJI está habilitado no Android.":"Ative o CLUBMOJI para ele aparecer na lista de métodos de entrada.",12,muted,false));space(setup,14);
         step(setup,"01","Ativar no Android",enabled()?"Permissão de teclado concedida":"Habilite o CLUBMOJI nas configurações",()->startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
@@ -87,7 +88,7 @@ public class MainActivity extends Activity {
         quickAction(qr,"✦","Temas",()->showPage(1));quickAction(qr,"▦","Recursos",()->showPage(2));quickAction(qr,"◉","Proprietário",()->showPage(3));
     }
     private void step(LinearLayout box,String n,String title,String detail,Runnable r){LinearLayout lineRow=row();lineRow.setBackground(ripple(0xff17232d,14,0));lineRow.setMinimumHeight(dp(52));lineRow.setPadding(dp(5),dp(5),dp(5),dp(5));TextView num=txt(n,12,accent,true);num.setGravity(Gravity.CENTER);num.setBackground(shape(0xff102631,10,0));lineRow.addView(num,new LinearLayout.LayoutParams(dp(34),dp(34)));LinearLayout words=col();pad(words,11,0,0,0);words.addView(txt(title,13,Color.WHITE,true));space(words,4);words.addView(txt(detail,11,muted,false));lineRow.addView(words,new LinearLayout.LayoutParams(0,-2,1));TextView go=txt("ABRIR  ›",10,accent,true);lineRow.addView(go);lineRow.setOnClickListener(v->r.run());box.addView(lineRow);space(box,12);}
-    private void quickAction(LinearLayout parent,String icon,String label,Runnable r){LinearLayout item=col();item.setGravity(Gravity.CENTER);item.setBackground(ripple(panel2,16,line));item.setMinimumHeight(dp(76));item.setPadding(dp(4),dp(9),dp(4),dp(9));TextView i=txt(icon,20,accent,true);i.setGravity(Gravity.CENTER);item.addView(i);space(item,6);TextView t=txt(label,11,Color.WHITE,true);t.setGravity(Gravity.CENTER);item.addView(t);item.setOnClickListener(v->r.run());parent.addView(item,new LinearLayout.LayoutParams(0,dp(55),1));}
+    private void quickAction(LinearLayout parent,String icon,String label,Runnable r){LinearLayout item=col();item.setGravity(Gravity.CENTER);item.setBackground(ripple(panel2,16,line));item.setMinimumHeight(dp(76));item.setPadding(dp(4),dp(9),dp(4),dp(9));TextView i=txt(icon,20,accent,true);i.setGravity(Gravity.CENTER);item.addView(i);space(item,6);TextView t=txt(label,11,Color.WHITE,true);t.setGravity(Gravity.CENTER);item.addView(t);item.setOnClickListener(v->r.run());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(82),1);lp.setMargins(dp(3),0,dp(3),0);parent.addView(item,lp);}
     private void themes(){
         heading("Personalização","Vista do seu jeito.","Escolha uma identidade visual e ajuste o teclado para o seu ritmo.");
         LinearLayout selectedCard=card();selectedCard.addView(txt("TEMAS EM DESTAQUE",10,accent,true));space(selectedCard,12);
