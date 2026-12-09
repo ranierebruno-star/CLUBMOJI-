@@ -484,61 +484,66 @@ public class ClubmojiImeService extends InputMethodService {
 
     private void renderFootball() {
         TextView heading = new TextView(this);
-        heading.setText("CLUBMOJI  •  FUTEBOL EMOJI");
+        heading.setText("CLUBMOJI  •  ESCUDOS EMOJI");
         heading.setTextColor(Color.WHITE); heading.setTypeface(null, Typeface.BOLD); heading.setGravity(Gravity.CENTER);
-        root.addView(heading, new LinearLayout.LayoutParams(-1, 36));
-        String[] categories = {"Clubmojis","Brasil","Europa","Mascotes","Seleções","Jogo","Torcida","Títulos"};
-        for (int r=0;r<2;r++) {
-            LinearLayout tabs=new LinearLayout(this);
-            for(int i=r*4;i<r*4+4;i++){ final String selected=categories[i]; addButton(tabs,selected,1,38,()->{category=selected;render();}); }
-            root.addView(tabs,new LinearLayout.LayoutParams(-1,42));
-        }
-        String[] items;
-        if ("Clubmojis".equals(category)) items=new String[]{
-            "🛡️⚽","⚽🔥","🏟️✨","🥅⚡","👑⚽","🦁🏆","🦅⚽","🐷⚽","🐳⚽","⭐⚽","🌪️⚽","🧤🧱",
-            "⚽💫","🏆🔥","🎯⚽","🛡️🏆","🦈⚽","🐺⚽","🦊⚽","🐂⚽","🦍⚽","🐉⚽","🦅🏆","🦁🔥"
-        };
-        else if ("Brasil".equals(category)) items=new String[]{
-            "⚪🔴⚫⚽","🔴⚫⚽","⚫⚪🦅⚽","🟢⚪🐷⚽","⚫⚪🐳⚽","🔵⚪⭐⚽",
-            "⚫⚪⭐⚽","⚫⚪⛵⚽","🔴⚪🦅⚽","🔵⚫⚪⚽","🔴⚪⚽","🟡🟢⚽",
-            "🟣⚪⚽","🟠⚫⚽","🔴⚫⭐⚽","🟢⚫⚽","🔵⚪⚽","⚫🟡⚽"
-        };
-        else if ("Europa".equals(category)) items=new String[]{
-            "🔴🔵⚽","🔵🔴⚽","⚪⚫⚽","🔴⚪⚽","🔵⚪⚽","🔴⚫⚽",
-            "🟡🔴⚽","⚫🟡⚽","🔵⚫⚽","🟣⚪⚽","🟢⚪⚽","⚪🔴⚽",
-            "🔴🟡⚽","🔵🟡⚽","⚫⚪⭐⚽","🔴🔵⭐⚽"
-        };
-        else if ("Mascotes".equals(category)) items=new String[]{
-            "🦁⚽","🦅⚽","🐷⚽","🐳⚽","🐺⚽","🦊⚽","🐂⚽","🐉⚽",
-            "🦈⚽","🐻⚽","🐯⚽","🦍⚽","🐦‍⬛⚽","🐆⚽","🐎⚽","🦌⚽",
-            "🦉⚽","🐍⚽","🦏⚽","🐊⚽","🐬⚽","🦓⚽","🐝⚽","🦇⚽"
-        };
-        else if ("Seleções".equals(category)) items=new String[]{
-            "🇧🇷","🇦🇷","🇵🇹","🇫🇷","🇩🇪","🇪🇸","🇬🇧","🇮🇹","🇺🇾","🇯🇵","🇲🇽","🇺🇸",
-            "🇳🇱","🇭🇷","🇲🇦","🇨🇴","🇧🇪","🇨🇭","🇩🇰","🇸🇪","🇳🇴","🇰🇷","🇨🇦","🇦🇺",
-            "🇸🇳","🇳🇬","🇪🇬","🇨🇱","🇵🇪","🇪🇨","🇹🇷","🇵🇱","🇷🇸","🇦🇹","🇬🇭","🇨🇲",
-            "🇨🇷","🇯🇲","🇮🇷","🇸🇦","🇶🇦","🇳🇿","🇺🇦","🇬🇷","🇨🇿","🇷🇴","🇮🇸","🇿🇦"
-        };
-        else if ("Títulos".equals(category)) items=new String[]{"🏆","🥇","🥈","🥉","🏅","🎖️","🏵️","👑","⚽","🔥","✨","💫","🌟","🏆⚡","👑🏆","🥇⚽"};
-        else if ("Torcida".equals(category)) items=new String[]{"🙌","👏","💪","🎉","🎊","🥳","❤️","⭐","🖤","🤍","💙","❤️‍🔥","📣","📢","🥁","🚩","🏳️","🤝","✊","🙏","💚","💛","💙","🪇"};
-        else items=new String[]{"⚽","🏃","🏃‍♂️","🏃‍♀️","🥅","🏟️","🧤","👟","🦵","💥","🎯","📺","🚩","📣","🤸","🤾","💨","💦","🧠","💪","🫀","🫁","🏁","🛝"};
-        TextView hint=new TextView(this);
-        hint.setText("Toque para inserir. Clubmojis são combinações originais de símbolos e cores.");
-        hint.setTextColor(Color.LTGRAY); hint.setGravity(Gravity.CENTER); hint.setTextSize(10);
-        root.addView(hint,new LinearLayout.LayoutParams(-1,30));
-        for(int i=0;i<items.length;i+=4){
-            LinearLayout row=new LinearLayout(this); row.setGravity(Gravity.CENTER);
-            for(int j=i;j<Math.min(i+4,items.length);j++){
-                final String item=items[j]; addButton(row,item,1,54,()->commit(item));
-            }
-            root.addView(row,new LinearLayout.LayoutParams(-1,57));
-        }
-        TextView note=new TextView(this);
-        note.setText("Coleção inicial CLUBMOJI: combinações próprias para representar clubes e mascotes. Escudos oficiais ilustrados serão adicionados em galeria separada, com autorização de uso e suporte de imagem.");
-        note.setTextColor(Color.LTGRAY); note.setTextSize(9); note.setGravity(Gravity.CENTER); note.setPadding(8,2,8,2);
-        root.addView(note,new LinearLayout.LayoutParams(-1,48));
+        root.addView(heading, new LinearLayout.LayoutParams(-1, 38));
+        LinearLayout tabs = new LinearLayout(this);
+        addButton(tabs,"Brasil",1,38,()->{category="Brasil";render();});
+        addButton(tabs,"Internacional",1,38,()->{category="Internacional";render();});
+        root.addView(tabs,new LinearLayout.LayoutParams(-1,42));
+        TextView sub = new TextView(this);
+        sub.setText("PRIMEIRO CLUBMOJI • BRASIL");
+        sub.setTextColor(accent); sub.setTextSize(10); sub.setTypeface(null,Typeface.BOLD); sub.setGravity(Gravity.CENTER);
+        root.addView(sub,new LinearLayout.LayoutParams(-1,28));
+        LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER);
+        SpfcCrestView crest = new SpfcCrestView(this);
+        crest.setContentDescription("Escudo do São Paulo Futebol Clube");
+        crest.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), new GradientDrawable(){ {setColor(keyBackground);setCornerRadius(dp(18));setStroke(dp(1),accent);} }, null));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(104),dp(118)); cp.setMargins(dp(8),dp(4),dp(8),dp(4));
+        row.addView(crest,cp);
+        crest.setOnClickListener(v -> insertSpfcCrest());
+        root.addView(row,new LinearLayout.LayoutParams(-1,dp(128)));
+        TextView name = new TextView(this);
+        name.setText("SÃO PAULO FC  •  SPFC");
+        name.setTextColor(Color.WHITE); name.setTextSize(13); name.setTypeface(null,Typeface.BOLD); name.setGravity(Gravity.CENTER);
+        root.addView(name,new LinearLayout.LayoutParams(-1,dp(24)));
+        TextView hint = new TextView(this);
+        hint.setText("Toque no escudo para inserir como imagem na conversa. O aplicativo de destino precisa aceitar imagens enviadas pelo teclado.");
+        hint.setTextColor(Color.LTGRAY); hint.setTextSize(10); hint.setGravity(Gravity.CENTER); hint.setPadding(dp(10),dp(4),dp(10),dp(4));
+        root.addView(hint,new LinearLayout.LayoutParams(-1,dp(48)));
+        TextView status = new TextView(this);
+        status.setText("1 ESCUDO DISPONÍVEL  •  PRÓXIMOS CLUBES EM DESENVOLVIMENTO");
+        status.setTextColor(accentSecondary); status.setTextSize(9); status.setGravity(Gravity.CENTER);
+        root.addView(status,new LinearLayout.LayoutParams(-1,dp(26)));
         LinearLayout back=new LinearLayout(this); addButton(back,"ABC  Voltar ao teclado",1,42,()->{football=false;render();}); root.addView(back);
         applyKeyboardWidth();
+    }
+
+    private void insertSpfcCrest() {
+        if (android.os.Build.VERSION.SDK_INT < 25) {
+            android.widget.Toast.makeText(this,"Este Android não oferece inserção de imagem pelo teclado.",android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        try {
+            android.net.Uri uri = android.net.Uri.parse("content://br.com.clubmoji.crestprovider/spfc.png");
+            android.content.ClipDescription description = new android.content.ClipDescription("CLUBMOJI • São Paulo FC", new String[]{"image/png"});
+            android.view.inputmethod.InputContentInfo info = new android.view.inputmethod.InputContentInfo(uri, description, null);
+            boolean accepted = ic.commitContent(info, InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
+            if (!accepted) android.widget.Toast.makeText(this,"Este campo ou aplicativo não aceita imagens enviadas pelo teclado. Teste no campo de demonstração do CLUBMOJI.",android.widget.Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this,"Não foi possível inserir a imagem neste campo.",android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private class SpfcCrestView extends View {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        SpfcCrestView(Context context) { super(context); setLayerType(View.LAYER_TYPE_SOFTWARE,null); }
+        @Override protected void onDraw(android.graphics.Canvas canvas) {
+            super.onDraw(canvas);
+            SpfcCrestArt.draw(canvas,getWidth(),getHeight());
+        }
     }
 
     private void addKeyRow(String keys, int height) {
