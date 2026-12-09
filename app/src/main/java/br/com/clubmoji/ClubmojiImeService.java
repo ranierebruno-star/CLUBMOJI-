@@ -271,6 +271,14 @@ public class ClubmojiImeService extends InputMethodService {
         int start = text.length();
         while (start > 0 && Character.isLetter(text.charAt(start - 1))) start--;
         if (!text.substring(start).equalsIgnoreCase(requestedWord)) return;
+        for (int i = 0; i < suggestionRow.getChildCount(); i++) {
+            TextView choice = (TextView)suggestionRow.getChildAt(i);
+            choice.setText(" ");
+            choice.setTextColor(Color.TRANSPARENT);
+            choice.setClickable(false);
+            choice.setFocusable(false);
+            choice.setOnClickListener(null);
+        }
         int index = 0;
         for (String candidate : alternatives) {
             if (index >= suggestionRow.getChildCount()) break;
@@ -282,11 +290,7 @@ public class ClubmojiImeService extends InputMethodService {
             choice.setOnClickListener(v -> {
                 InputConnection current = getCurrentInputConnection();
                 if (current == null) return;
-                CharSequence currentBefore = current.getTextBeforeCursor(48, 0);
-                String value = currentBefore == null ? "" : currentBefore.toString();
-                int cursor = value.length(), wordStart = cursor;
-                while (wordStart > 0 && Character.isLetter(value.charAt(wordStart - 1))) wordStart--;
-                replaceCurrentWord(current, value.substring(wordStart), candidate);
+                replaceCurrentWord(current, requestedWord, candidate);
                 refreshSuggestions();
             });
         }
@@ -829,14 +833,11 @@ public class ClubmojiImeService extends InputMethodService {
             choice.setTextColor(chosen.isEmpty() ? Color.TRANSPARENT : Color.WHITE);
             choice.setClickable(!chosen.isEmpty());
             choice.setFocusable(!chosen.isEmpty());
+            final String expectedPrefix = prefix;
             choice.setOnClickListener(chosen.isEmpty() ? null : v -> {
                 InputConnection current = getCurrentInputConnection();
                 if (current == null) return;
-                CharSequence currentBefore = current.getTextBeforeCursor(48, 0);
-                String value = currentBefore == null ? "" : currentBefore.toString();
-                int cursor = value.length(), wordStart = cursor;
-                while (wordStart > 0 && Character.isLetter(value.charAt(wordStart - 1))) wordStart--;
-                replaceCurrentWord(current, value.substring(wordStart), chosen);
+                replaceCurrentWord(current, expectedPrefix, chosen);
                 refreshSuggestions();
             });
         }
