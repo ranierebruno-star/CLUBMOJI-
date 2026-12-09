@@ -111,7 +111,8 @@ public class ClubmojiImeService extends InputMethodService {
         keyBackground = p.getInt("key_background", Color.rgb(29,35,44));
         keyBorder = p.getInt("key_border", Color.rgb(48,58,70));
         language = p.getString("keyboard_language", "pt-BR");
-        root.setBackgroundColor(surfaceBackground);
+        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{surfaceBackground, keyBackground, surfaceBackground}));
         int heightLevel = Math.max(0, Math.min(6, p.getInt("keyboard_height", 4)));
         root.setPadding(5, 4, 5, 4);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
