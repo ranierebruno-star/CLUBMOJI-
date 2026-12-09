@@ -17,6 +17,11 @@
             <meta-data android:name="android.view.im" android:resource="@xml/method"/>
         </service>
         <provider
+            android:name=".ClubCrestProvider"
+            android:authorities="br.com.clubmoji.crestprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+        <provider
             android:name=".DemoImageProvider"
             android:authorities="br.com.clubmoji.images"
             android:exported="false"
