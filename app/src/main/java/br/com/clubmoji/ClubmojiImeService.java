@@ -983,56 +983,65 @@ public class ClubmojiImeService extends InputMethodService {
 
     private void renderFootball() {
         TextView heading = new TextView(this);
-        heading.setText("CLUBMOJI  •  EMOJIS DE CLUBES");
+        heading.setText("CLUBMOJI  •  SÍMBOLOS DE FUTEBOL");
         heading.setTextColor(Color.WHITE);
         heading.setTypeface(null, Typeface.BOLD);
         heading.setGravity(Gravity.CENTER);
         root.addView(heading, new LinearLayout.LayoutParams(-1, heightPx(38)));
-
         LinearLayout tabs = new LinearLayout(this);
-        addButton(tabs, "Brasil", 1, heightPx(38), () -> { category = "Brasil"; render(); });
-        addButton(tabs, "Internacional", 1, heightPx(38), () -> { category = "Internacional"; render(); });
+        addButton(tabs, "CLUBES", 1, heightPx(38), () -> { category = "Brasil"; render(); });
+        addButton(tabs, "SELEÇÕES", 1, heightPx(38), () -> { category = "Seleções"; render(); });
+        addButton(tabs, "MASCOTES", 1, heightPx(38), () -> { category = "Mascotes"; render(); });
         root.addView(tabs, new LinearLayout.LayoutParams(-1, heightPx(42)));
-
         TextView sub = new TextView(this);
-        sub.setText(category.equals("Brasil") ? "TOQUE EM UM ESCUDO PARA INSERIR" : "CLUBES INTERNACIONAIS");
+        sub.setText(category.equals("Brasil") ? "ESCUDOS DE CLUBES • TOQUE PARA INSERIR"
+            : category.equals("Seleções") ? "EMBLEMAS DE SELEÇÕES • TOQUE PARA INSERIR" : "MASCOTES CLUBMOJI");
         sub.setTextColor(accent);
         sub.setTextSize(10);
         sub.setTypeface(null, Typeface.BOLD);
         sub.setGravity(Gravity.CENTER);
         root.addView(sub, new LinearLayout.LayoutParams(-1, heightPx(30)));
-
         if (category.equals("Brasil")) {
             LinearLayout clubs = new LinearLayout(this);
             clubs.setGravity(Gravity.CENTER);
-            clubs.setPadding(dp(10), dp(4), dp(10), dp(4));
+            clubs.setPadding(dp(6), dp(4), dp(6), dp(4));
             addClubCard(clubs, "spfc", "SÃO PAULO FC", "SPFC");
             addClubCard(clubs, "flamengo", "FLAMENGO", "CRF");
-            root.addView(clubs, new LinearLayout.LayoutParams(-1, heightPx(94)));
+            addClubCard(clubs, "palmeiras", "PALMEIRAS", "SEP");
+            root.addView(clubs, new LinearLayout.LayoutParams(-1, heightPx(104)));
             TextView hint = new TextView(this);
-            hint.setText("Escudos em tamanho de emoji • sem moldura de figurinha");
+            hint.setText("Escudos compactos • imagem inline, não pacote de figurinhas");
             hint.setTextColor(Color.LTGRAY);
             hint.setTextSize(10);
             hint.setGravity(Gravity.CENTER);
-            hint.setPadding(dp(8), dp(2), dp(8), dp(2));
+            root.addView(hint, new LinearLayout.LayoutParams(-1, heightPx(32)));
+        } else if (category.equals("Seleções")) {
+            LinearLayout teams = new LinearLayout(this);
+            teams.setGravity(Gravity.CENTER);
+            teams.setPadding(dp(18), dp(4), dp(18), dp(4));
+            addClubCard(teams, "brasil", "SELEÇÃO BRASILEIRA", "BRASIL");
+            root.addView(teams, new LinearLayout.LayoutParams(-1, heightPx(112)));
+            TextView hint = new TextView(this);
+            hint.setText("Primeiro emblema de seleção do pacote de teste");
+            hint.setTextColor(Color.LTGRAY);
+            hint.setTextSize(10);
+            hint.setGravity(Gravity.CENTER);
             root.addView(hint, new LinearLayout.LayoutParams(-1, heightPx(28)));
         } else {
-            TextView empty = new TextView(this);
-            empty.setText("Novos escudos serão adicionados ao catálogo. Não exibiremos símbolos genéricos como se fossem escudos oficiais.");
-            empty.setTextColor(Color.LTGRAY);
-            empty.setTextSize(11);
-            empty.setGravity(Gravity.CENTER);
-            empty.setPadding(dp(18), dp(12), dp(18), dp(12));
-            root.addView(empty, new LinearLayout.LayoutParams(-1, heightPx(90)));
+            TextView info = new TextView(this);
+            info.setText("Área reservada aos mascotes originais CLUBMOJI. As artes próprias estão em produção; não vamos apresentar desenhos genéricos como mascotes oficiais.");
+            info.setTextColor(Color.LTGRAY);
+            info.setTextSize(11);
+            info.setGravity(Gravity.CENTER);
+            info.setPadding(dp(18), dp(12), dp(18), dp(12));
+            root.addView(info, new LinearLayout.LayoutParams(-1, heightPx(100)));
         }
-
         TextView status = new TextView(this);
-        status.setText("ESCUDOS COMPACTOS • INSERÇÃO INLINE EM APPS COMPATÍVEIS");
+        status.setText("INSERÇÃO INLINE • COMPATIBILIDADE DEPENDE DO APLICATIVO");
         status.setTextColor(accentSecondary);
         status.setTextSize(8);
         status.setGravity(Gravity.CENTER);
         root.addView(status, new LinearLayout.LayoutParams(-1, heightPx(24)));
-
         LinearLayout back = new LinearLayout(this);
         addButton(back, "ABC  Voltar ao teclado", 1, heightPx(42), () -> { football = false; render(); });
         root.addView(back);
