@@ -161,12 +161,12 @@ public class ClubmojiImeService extends InputMethodService {
             addButton(row, "⌫", 1.25f, keyHeight, this::deleteOne);
             root.addView(row, new LinearLayout.LayoutParams(-1, keyHeight + 4));
         } else {
-            addKeyRow("@#$%&-+()", 58);
-            addKeyRow("*/:;!?_'", 58);
+            addKeyRow("@#$%&-+()", heightPx(58));
+            addKeyRow("*/:;!?_'", heightPx(58));
             LinearLayout row = new LinearLayout(this);
-            addButton(row, "ABC", 1, 56, () -> { symbols = false; render(); });
-            addButton(row, "⌫", 1, 56, this::deleteOne);
-            root.addView(row, new LinearLayout.LayoutParams(-1, 62));
+            addButton(row, "ABC", 1, heightPx(56), () -> { symbols = false; render(); });
+            addButton(row, "⌫", 1, heightPx(56), this::deleteOne);
+            root.addView(row, new LinearLayout.LayoutParams(-1, heightPx(62)));
         }
         LinearLayout bottom = new LinearLayout(this);
         addButton(bottom, symbols ? "ABC" : "?123", 1.2f, 52, () -> { symbols = !symbols; render(); });
@@ -221,19 +221,19 @@ public class ClubmojiImeService extends InputMethodService {
             LinearLayout row=new LinearLayout(this);
             row.setGravity(Gravity.CENTER);
             for(String key:keys) {
-                addButton(row,key,1,58,()->{
+                addButton(row,key,1,heightPx(58),()->{
                     if("⌫".equals(key)) deleteOne();
                     else if("+*#".equals(key)) showPhoneSymbols();
                     else commit(key);
                 });
             }
-            root.addView(row,new LinearLayout.LayoutParams(-1,62));
+            root.addView(row,new LinearLayout.LayoutParams(-1,heightPx(62)));
         }
         LinearLayout bottom=new LinearLayout(this);
         bottom.setGravity(Gravity.CENTER);
-        addButton(bottom,"⌫",1,50,this::deleteOne);
-        addButton(bottom,"🌐",1,50,this::showLanguageMenu);
-        addButton(bottom,enterLabel(),1.4f,50,this::enter);
+        addButton(bottom,"⌫",1,heightPx(50),this::deleteOne);
+        addButton(bottom,"🌐",1,heightPx(50),this::showLanguageMenu);
+        addButton(bottom,enterLabel(),1.4f,heightPx(50),this::enter);
         root.addView(bottom,new LinearLayout.LayoutParams(-1,heightPx(56)));
     }
 
@@ -291,7 +291,7 @@ public class ClubmojiImeService extends InputMethodService {
                 final String value=items[j];
                 addButton(row,value,1,heightPx(52),()->commit(value));
             }
-            root.addView(row,3+(i/4),new LinearLayout.LayoutParams(-1,56));
+            root.addView(row,3+(i/4),new LinearLayout.LayoutParams(-1,heightPx(56)));
         }
     }
 
@@ -339,8 +339,10 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     private void applyOneHandLayout() {
+        if (root == null) return;
+        applyKeyboardWidth();
         boolean enabled = getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("one_hand", false);
-        if (!enabled || root == null) return;
+        if (!enabled) return;
         int width = (int)(getResources().getDisplayMetrics().widthPixels * 0.82f);
         root.setGravity(Gravity.RIGHT);
         for (int i=0;i<root.getChildCount();i++) {
@@ -417,7 +419,7 @@ public class ClubmojiImeService extends InputMethodService {
         title.setText("ÁREA DE TRANSFERÊNCIA  •  HISTÓRICO");
         title.setTextColor(Color.WHITE); title.setGravity(Gravity.CENTER);
         title.setTypeface(null, Typeface.BOLD);
-        root.addView(title, new LinearLayout.LayoutParams(-1, 42));
+        root.addView(title, new LinearLayout.LayoutParams(-1, heightPx(42)));
 
         ClipboardManager cm = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null && cm.hasPrimaryClip()) {
@@ -433,7 +435,7 @@ public class ClubmojiImeService extends InputMethodService {
             TextView empty = new TextView(this);
             empty.setText("Seu histórico aparecerá aqui quando você copiar textos em outros aplicativos.");
             empty.setTextColor(Color.LTGRAY); empty.setGravity(Gravity.CENTER);
-            root.addView(empty, new LinearLayout.LayoutParams(-1, 90));
+            root.addView(empty, new LinearLayout.LayoutParams(-1, heightPx(90)));
         } else {
             for (String item : history) {
                 Button paste = new Button(this);
@@ -443,16 +445,16 @@ public class ClubmojiImeService extends InputMethodService {
                 paste.setMaxLines(2);
                 paste.setGravity(Gravity.CENTER_VERTICAL);
                 paste.setOnClickListener(v -> commit(item));
-                root.addView(paste, new LinearLayout.LayoutParams(-1, 58));
+                root.addView(paste, new LinearLayout.LayoutParams(-1, heightPx(58)));
             }
         }
 
         LinearLayout actions = new LinearLayout(this);
-        addButton(actions, "Limpar histórico", 1, 48, () -> {
+        addButton(actions, "Limpar histórico", 1, heightPx(48), () -> {
             getSharedPreferences("clubmoji", MODE_PRIVATE).edit().remove("clipboard_history").apply();
             render();
         });
-        addButton(actions, "Voltar ao teclado", 1, 48, () -> { clipboard = false; render(); });
+        addButton(actions, "Voltar ao teclado", 1, heightPx(48), () -> { clipboard = false; render(); });
         root.addView(actions);
     }
 
