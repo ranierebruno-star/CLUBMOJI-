@@ -414,23 +414,40 @@ public class ClubmojiImeService extends InputMethodService {
     private void renderClubEmojiGroup() {
         LinearLayout pane = (LinearLayout) root.getChildAt(3);
         pane.removeAllViews();
-        TextView note = new TextView(this);
-        note.setText("CLUBMOJI CRIADOS • ESCUDOS DOS CLUBES");
-        note.setTextColor(accentSecondary);
-        note.setTextSize(11);
-        note.setGravity(Gravity.CENTER);
-        pane.addView(note,new LinearLayout.LayoutParams(-1,heightPx(30)));
+
+        TextView heading = new TextView(this);
+        heading.setText("ESCUDO DO SÃO PAULO FC");
+        heading.setTextColor(accentSecondary);
+        heading.setTextSize(12);
+        heading.setTypeface(null, Typeface.BOLD);
+        heading.setGravity(Gravity.CENTER);
+        pane.addView(heading, new LinearLayout.LayoutParams(-1, heightPx(34)));
+
+        TextView instruction = new TextView(this);
+        instruction.setText("Toque no escudo para inserir na conversa");
+        instruction.setTextColor(Color.LTGRAY);
+        instruction.setTextSize(10);
+        instruction.setGravity(Gravity.CENTER);
+        pane.addView(instruction, new LinearLayout.LayoutParams(-1, heightPx(24)));
+
         ScrollView scroll = new ScrollView(this);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
-        row.setPadding(dp(8), dp(3), dp(8), dp(3));
-        addClubEmoji(row, "spfc", "São Paulo FC");
-        addClubEmoji(row, "flamengo", "Flamengo");
-        content.addView(row,new LinearLayout.LayoutParams(-1,heightPx(72)));
+        row.setPadding(dp(28), dp(5), dp(28), dp(5));
+        addClubCard(row, "spfc", "SÃO PAULO FC", "SPFC");
+        content.addView(row, new LinearLayout.LayoutParams(-1, heightPx(112)));
         scroll.addView(content);
-        pane.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
+        pane.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        TextView compatibility = new TextView(this);
+        compatibility.setText("A inserção como imagem inline depende do suporte do aplicativo de conversa.");
+        compatibility.setTextColor(Color.LTGRAY);
+        compatibility.setTextSize(9);
+        compatibility.setGravity(Gravity.CENTER);
+        compatibility.setPadding(dp(8), dp(2), dp(8), dp(2));
+        pane.addView(compatibility, new LinearLayout.LayoutParams(-1, heightPx(36)));
     }
 
     private void addClubEmoji(LinearLayout parent, String id, String name) {
