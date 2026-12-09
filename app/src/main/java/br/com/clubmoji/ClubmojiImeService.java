@@ -567,7 +567,21 @@ public class ClubmojiImeService extends InputMethodService {
             if ((prefix.isEmpty() || candidate.startsWith(prefix)) && !candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
             if (matches.size() == 3) break;
         }
-        // Se não houver correspondência exata, oferecer palavras comuns em vez de deixar a faixa vazia.
+        // Completa sugestões por proximidade para ajudar quando a palavra foi digitada com erro.
+        if (!prefix.isEmpty() && matches.size() < 3) {
+            ArrayList<String> nearby = new ArrayList<>();
+            for (String candidate : words) {
+                if (candidate.equals(prefix) || matches.contains(candidate)) continue;
+                int distance = editDistance(prefix, candidate);
+                int limit = prefix.length() <= 4 ? 1 : 2;
+                if (distance <= limit) nearby.add(candidate);
+            }
+            nearby.sort((a,b) -> Integer.compare(editDistance(prefix,a), editDistance(prefix,b)));
+            for (String candidate : nearby) {
+                if (!matches.contains(candidate)) matches.add(candidate);
+                if (matches.size() == 3) break;
+            }
+        }
         if (matches.isEmpty() && !prefix.isEmpty()) {
             for (String candidate : words) {
                 if (!candidate.equals(prefix) && !matches.contains(candidate)) matches.add(candidate);
@@ -1045,6 +1059,7 @@ public class ClubmojiImeService extends InputMethodService {
                 while (start > 0 && Character.isLetter(typed.charAt(start - 1))) start--;
                 String word = typed.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
                 String correction = !isPasswordField() && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_correct", true) ? commonCorrection(word) : null;
+                if (correction == null && !isPasswordField() && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_correct", true)) correction = bestDictionaryCorrection(word);
                 rememberWord(correction != null ? correction : word);
                 if (correction != null) {
                     if (start < typed.length() && Character.isUpperCase(typed.charAt(start))) {
@@ -1147,6 +1162,38 @@ public class ClubmojiImeService extends InputMethodService {
                 }
         }
     }
+
+    private int editDistance(String a, String b) {
+        int[] previous = new int[b.length() + 1];
+        for (int j=0;j<=b.length();j++) previous[j]=j;
+        for (int i=1;i<=a.length();i++) {
+            int[] current = new int[b.length()+1];
+            current[0]=i;
+            for (int j=1;j<=b.length();j++) {
+                int cost = Character.toLowerCase(a.charAt(i-1)) == Character.toLowerCase(b.charAt(j-1)) ? 0 : 1;
+                current[j]=Math.min(Math.min(current[j-1]+1, previous[j]+1), previous[j-1]+cost);
+            }
+            previous=current;
+        }
+        return previous[b.length()];
+    }
+
+    private String bestDictionaryCorrection(String word) {
+        if (word == null || word.length() < 4) return null;
+        String bank = "agora ainda ajuda alguém algumas algumas amigo amigos amor aplicativo aprender aqui assim atenção automático baixo bem bom buscar cada caminho casa certo cidade claro clube clubes como conversa coração corrigir correto criança dado depois desde desse dessa difícil digitar dinheiro direito dizer dúvida ela ele então enquanto entender escrever errado escola estar está estou exemplo fazer família favor futebol ganhar gente grande hoje importante informação jogo jogador jogar juntos linguagem leitura lugar mais maior melhor mensagem meu minha muito mundo nada não ninguém nosso nova novo número obrigado onde palavra palavras para parece pessoa pequeno porque por quanto quero rápido receber resposta resultado saber sair saúde sempre senha ser sobre solução sua também teclado tempo ter texto tipo tocar trabalho tudo último usar usuário você vocês vitória vitória brasileira brasileira campeonato campeão campeão";
+        String best = null;
+        int bestDistance = 3;
+        int secondDistance = 3;
+        for (String candidate : bank.split(" ")) {
+            int d = editDistance(word.toLowerCase(java.util.Locale.forLanguageTag(language)), candidate);
+            if (d < bestDistance) { secondDistance=bestDistance; bestDistance=d; best=candidate; }
+            else if (d < secondDistance) secondDistance=d;
+        }
+        if (bestDistance == 1 && secondDistance > 1) return best;
+        if (bestDistance == 2 && word.length() >= 7 && secondDistance > 2) return best;
+        return null;
+    }
+
     private void deletePreviousWord() {
         InputConnection ic=getCurrentInputConnection();
         if(ic==null) return;
