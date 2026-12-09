@@ -1074,8 +1074,9 @@ public class ClubmojiImeService extends InputMethodService {
                 while (start > 0 && Character.isLetter(typed.charAt(start - 1))) start--;
                 String word = typed.substring(start).toLowerCase(java.util.Locale.forLanguageTag(language));
                 String correction = !isPasswordField() && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_correct", true) ? commonCorrection(word) : null;
-                // Correção automática somente para erros/abreviações explícitos e seguros.
-                // Não troca palavras válidas por aproximação de dicionário.
+                if (correction == null && !isPasswordField() && getSharedPreferences("clubmoji", MODE_PRIVATE).getBoolean("auto_correct", true)) {
+                    correction = bestDictionaryCorrection(word);
+                }
                 rememberWord(correction != null ? correction : word);
                 if (correction != null) {
                     if (start < typed.length() && Character.isUpperCase(typed.charAt(start))) {
