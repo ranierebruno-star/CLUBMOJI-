@@ -2,7 +2,7 @@
 
 Teclado Android com identidade visual inspirada no futebol. O aplicativo principal configura o método de entrada; o serviço de teclado é implementado como um Android Input Method Service (IME).
 
-## Estado do projeto — desenvolvimento 0.8.2
+## Estado do projeto — desenvolvimento 0.8.3
 
 - Teclado QWERTY com números opcionais, alternância de símbolos, Shift, apagar e tecla Enter contextual (Enviar, OK, Próximo, Buscar ou Ir).
 - Acentos por toque prolongado nas vogais e em C/N.
@@ -19,12 +19,19 @@ Teclado Android com identidade visual inspirada no futebol. O aplicativo princip
 
 ## Limitações conhecidas — ainda não é uma versão de produção
 
-- O painel de futebol ainda usa símbolos Unicode; não há catálogo de escudos oficiais, mascotes ou figurinhas licenciadas.
+- O painel de futebol ainda não possui catálogo completo de escudos oficiais ou mascotes licenciados.
+- A demonstração no app principal renderiza quatro escudos como símbolos gráficos inline apenas dentro do próprio CLUBMOJI.
+- O SDK permite que um aplicativo parceiro renderize escudos inline, mas esse aplicativo precisa integrar o SDK e fornecer ativos licenciados.
+- O teclado Android não consegue instalar fontes, código ou renderizadores dentro de WhatsApp, Instagram, ChatGPT, SMS ou outros aplicativos de terceiros.
+- A API Android `commitContent` envia conteúdo avançado somente quando o app receptor declara suporte ao tipo MIME. O receptor pode tratar esse conteúdo como anexo, não como caractere emoji inline.
+- Caracteres Unicode da área privada (PUA) não são emojis universais: sem um renderizador instalado no app receptor, podem aparecer como quadrados ou caracteres ausentes.
+- O Unicode Consortium informa que propostas de logotipos, marcas e imagens protegidas por direitos de terceiros são recusadas automaticamente. Portanto, cadastrar os escudos oficiais dos clubes como emojis Unicode não é um caminho disponível pelas regras atuais.
+- Consequentemente, ainda não existe uma versão que cumpra o requisito de mostrar os escudos oficiais como emojis nativos em qualquer aplicativo, inclusive para destinatários sem CLUBMOJI. Nenhum APK deve ser anunciado como cumprindo esse requisito até que exista uma solução interoperável real e testada.
 - Deslizar para digitar, tradução integrada, reescrita/IA, correção gramatical avançada, sincronização de conta, serviços premium e suporte remoto não estão implementados.
 - As sugestões e correções atuais são locais e básicas; não equivalem aos motores linguísticos de teclados comerciais.
-- A demonstração no app principal renderiza os quatro escudos como símbolos gráficos inline dentro do campo de texto de teste. O carregamento atual dos arquivos depende de conexão de internet na primeira utilização.
+- O carregamento atual dos arquivos de demonstração depende de conexão de internet na primeira utilização.
 - O ditado depende de um serviço de reconhecimento de voz instalado e disponível no aparelho.
-- A compilação de CI confirma apenas que o APK compila. Ainda faltam testes em aparelhos físicos, validação visual dos arquivos em diferentes telas e testes de compatibilidade em cada app de destino.
+- A compilação de CI confirma que o APK compila e passa lint/testes automatizados. Ainda faltam testes em aparelhos físicos e validação de compatibilidade em cada app de destino.
 
 ## Construção
 
@@ -39,7 +46,7 @@ APK de desenvolvimento é gerado em `app/build/outputs/apk/debug/`.
 ## Identificação
 
 - Application ID: `br.com.clubmoji`
-- Versão de desenvolvimento: `0.8.2`
+- Versão de desenvolvimento: `0.8.3`
 - Min SDK: 25
 - Target SDK: 35
 
@@ -47,8 +54,8 @@ APK de desenvolvimento é gerado em `app/build/outputs/apk/debug/`.
 
 Escudos, marcas, mascotes e imagens de clubes, seleções e competições devem ser adicionados somente após avaliação de direitos autorais, marcas e permissões de uso aplicáveis.
 
-## Renderização inline — nova arquitetura em desenvolvimento
+## Renderização inline para parceiros
 
-O projeto inclui o módulo `sdk/` com o CLUBMOJI Renderer. O app principal já usa esse renderizador em sua própria demonstração: ao inserir mais de um escudo, os símbolos permanecem inline na frase. Apps Android parceiros podem fazer o mesmo ao integrar explicitamente o SDK e fornecer seus próprios arquivos licenciados. Consulte [sdk/README.md](sdk/README.md) e [docs/COMPATIBILITY_ARCHITECTURE.md](docs/COMPATIBILITY_ARCHITECTURE.md).
+O projeto inclui o módulo `sdk/` com o CLUBMOJI Renderer. Apps Android parceiros podem integrar explicitamente o SDK e fornecer seus próprios arquivos licenciados. Consulte [sdk/README.md](sdk/README.md) e [docs/COMPATIBILITY_ARCHITECTURE.md](docs/COMPATIBILITY_ARCHITECTURE.md).
 
-**Limite importante:** isso não ativa escudos dentro de WhatsApp, Instagram, ChatGPT ou outros apps automaticamente. Cada app precisa integrar o SDK. O teclado Android não pode obrigar apps de terceiros a carregar fontes ou renderizadores externos. O caractere PUA testado anteriormente não é um emoji universal.
+**Limite importante:** isso não ativa escudos dentro de apps de terceiros automaticamente. Cada app precisa integrar o SDK. O caractere PUA testado anteriormente não é um emoji universal.
