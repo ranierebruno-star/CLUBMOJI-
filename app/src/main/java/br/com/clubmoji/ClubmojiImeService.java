@@ -1222,30 +1222,39 @@ public class ClubmojiImeService extends InputMethodService {
     private void insertClubCrest(String id, String name) {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) {
-            android.widget.Toast.makeText(this, "Abra um campo de texto para inserir o escudo.", android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(this, "Abra uma conversa para inserir o escudo.", android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
 
-        // Código privado CLUBMOJI (PUA): apps com o Renderer convertem o caractere no escudo inline.
-        // Não é Unicode Emoji oficial; apps sem integração podem exibir um glifo ausente.
-        final int codePoint;
-        switch (id.toLowerCase(java.util.Locale.ROOT)) {
-            case "spfc": codePoint = 0xE000; break;
-            case "flamengo": codePoint = 0xE001; break;
-            case "palmeiras": codePoint = 0xE002; break;
-            case "brasil": codePoint = 0xE003; break;
-            default:
-                android.widget.Toast.makeText(this, "Código CLUBMOJI ainda não cadastrado.", android.widget.Toast.LENGTH_SHORT).show();
-                return;
+        // Envia o escudo como conteúdo visual inline pelo protocolo oficial de IME do Android.
+        // O aplicativo de destino precisa aceitar image/png via commitContent.
+        final String safeId = id == null ? "" : id.toLowerCase(java.util.Locale.ROOT);
+        if (!("spfc".equals(safeId) || "flamengo".equals(safeId)
+                || "palmeiras".equals(safeId) || "brasil".equals(safeId))) {
+            android.widget.Toast.makeText(this, "Escudo ainda não cadastrado.", android.widget.Toast.LENGTH_SHORT).show();
+            return;
         }
-        String symbol = new String(Character.toChars(codePoint));
-        boolean inserted = ic.commitText(symbol, 1);
-        if (inserted) {
-            android.widget.Toast.makeText(this,
-                    "Código CLUBMOJI inserido. A exibição do escudo depende do suporte do aplicativo.",
-                    android.widget.Toast.LENGTH_LONG).show();
-        } else {
-            android.widget.Toast.makeText(this, "O aplicativo bloqueou a inserção do símbolo.", android.widget.Toast.LENGTH_LONG).show();
+
+        try {
+            Uri uri = Uri.parse("content://br.com.clubmoji.crestprovider/" + safeId + ".png");
+            EditorInfo editor = getCurrentInputEditorInfo();
+            if (editor != null && editor.packageName != null) {
+                grantUriPermission(editor.packageName, uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            }
+            ClipDescription description = new ClipDescription(name, new String[]{"image/png"});
+            InputContentInfo content = new InputContentInfo(uri, description, null);
+            boolean accepted = android.os.Build.VERSION.SDK_INT >= 25
+                    && ic.commitContent(content, InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
+
+            if (accepted) {
+                android.widget.Toast.makeText(this, name + " inserido na conversa.", android.widget.Toast.LENGTH_SHORT).show();
+            } else {
+                android.widget.Toast.makeText(this,
+                        "Este aplicativo não aceita escudos inline pelo teclado. Nenhum código quebrado foi inserido.",
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, "Não foi possível inserir o escudo nesta conversa.", android.widget.Toast.LENGTH_LONG).show();
         }
         render();
     }
