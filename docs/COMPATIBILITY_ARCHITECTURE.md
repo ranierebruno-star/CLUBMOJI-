@@ -49,3 +49,8 @@ Nenhuma versão será chamada de versão final ou anunciada como cumprindo o req
 3. Mapear aplicativos de mensagens e fabricantes que poderiam adotar uma integração oficial; obter confirmação técnica e comercial antes de prometer compatibilidade.
 4. Obter licenças para os escudos antes de distribuição ou monetização.
 5. Só então construir e testar uma versão de produção compatível com os parceiros confirmados.
+
+
+## Verificação preliminar dos ativos demonstrativos
+
+As páginas do Wikimedia Commons consultadas classificam os arquivos de São Paulo FC, Flamengo e Palmeiras como logotipos de domínio público por limiar de originalidade, mas também os identificam como marcas registradas. A página do escudo da CBF também apresenta classificação de domínio público para o desenho. Essas classificações do Commons não equivalem a autorização comercial, patrocínio, endosso ou licença de marca no Brasil. Portanto, os quatro arquivos continuam sendo apenas demonstrações técnicas; antes de publicar ou monetizar, confirmar diretamente com cada titular os direitos de uso do escudo, nome e eventuais versões atualizadas. Referências consultadas: https://commons.wikimedia.org/wiki/File:São_Paulo_Futebol_Clube_logo_(2022).svg ; https://commons.wikimedia.org/wiki/File:Clube_de_Regatas_do_Flamengo_logo.svg ; https://commons.wikimedia.org/wiki/File:Sociedade_Esportiva_Palmeiras_logo_(1_red_star).svg ; https://commons.wikimedia.org/wiki/File:Brazilian_Football_Confederation_logo.svg .
