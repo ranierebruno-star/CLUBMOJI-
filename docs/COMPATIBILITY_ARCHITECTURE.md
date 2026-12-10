@@ -1,30 +1,47 @@
 # CLUBMOJI — arquitetura realista de compatibilidade inline
 
+## Requisito principal
+
+O objetivo do produto é que um escudo oficial de clube apareça como parte da linha de texto de uma mensagem, com aparência de emoji, e que o destinatário o veja mesmo sem instalar CLUBMOJI. Uma imagem anexada, figurinha, caractere PUA ou código textual não satisfaz esse requisito.
+
 ## Resultado do teste PUA
 
-O caractere privado U+E000 foi inserido como texto, mas o aplicativo receptor não possui o glifo CLUBMOJI. Por isso aparece como caractere ausente. Não é um erro que possa ser corrigido apenas pelo teclado: fontes privadas não têm desenho padronizado e cada aplicativo escolhe as fontes que usa.
+O caractere privado U+E000 foi inserido como texto, mas o aplicativo receptor não possui o glifo CLUBMOJI. Por isso aparece como caractere ausente. Não é um erro que possa ser corrigido apenas pelo teclado: fontes privadas não têm desenho universal e cada aplicativo escolhe as fontes que usa.
 
-## Nova arquitetura
+## Limites técnicos confirmados
 
-1. O teclado mantém um identificador estável para cada escudo; não anuncia pontos PUA como emojis universais.
-2. Aplicativos que adotarem o CLUBMOJI Renderer SDK poderão transformar tokens `:clubmoji:spfc:` em imagens vetoriais/Drawables inline usando ReplacementSpan.
-3. O aplicativo anfitrião fornece os ativos de escudos licenciados e chama o renderizador ao exibir o texto.
-4. Aplicativos sem integração não recebem desenho inline. O Android IME não tem permissão para injetar uma fonte, código ou biblioteca dentro de WhatsApp, Instagram, ChatGPT ou qualquer outro app.
+1. Um Android IME consegue inserir texto Unicode comum. Não consegue obrigar outro aplicativo a carregar uma fonte, biblioteca ou renderizador arbitrário.
+2. A API Android `InputConnection.commitContent` só funciona em cooperação com o aplicativo receptor: o editor declara os tipos MIME aceitos e pode aceitar, ignorar ou tratar o conteúdo como anexo. A API não garante que uma imagem seja desenhada inline na frase.
+3. O SDK CLUBMOJI pode renderizar tokens como escudos inline em um app que integre explicitamente o SDK e forneça os arquivos licenciados. Não altera aplicativos que não o integrem.
+4. O Unicode Consortium informa que propostas de logotipos, marcas e imagens com direitos de terceiros são recusadas automaticamente. Assim, propor cada escudo oficial como emoji Unicode não é um caminho viável pelas regras atuais.
 
-## O que isso resolve e o que não resolve
+## Caminhos que permanecem tecnicamente possíveis
 
-O SDK fornece um mecanismo concreto para um app compatível exibir o escudo dentro da linha de texto, alinhado à altura da fonte, sem transformar o símbolo em anexo. Ele permite que o próprio CLUBMOJI e parceiros implementem mensagens com escudos inline.
+- **Integração por parceiros:** aplicativos de mensagens adotam o SDK ou um protocolo comum e renderizam os escudos dentro das mensagens. Isso exige colaboração dos desenvolvedores de cada app e direitos sobre os ativos.
+- **Adoção no sistema operacional/fabricante:** um fabricante pode incluir glifos licenciados no próprio conjunto de fontes e teclado do sistema. Isso exigiria acordo comercial e adoção do fabricante; não faria os escudos aparecerem em todos os sistemas e apps automaticamente.
+- **Uso no próprio CLUBMOJI:** o app pode oferecer conversas/demonstrações com renderização inline, mas isso não atende ao requisito de aparecer em apps externos sem integração.
 
-Ele NÃO faz escudos aparecerem em aplicativos que não adotarem o SDK. Não existe API pública de teclado Android que obrigue apps de terceiros a desenhar um glifo arbitrário dentro de texto comum. Enviar PNG por commitContent depende do app receptor e pode virar anexo, portanto não é tratado como solução equivalente.
+## O que não deve ser vendido como solução
 
-## Próximas etapas técnicas
+- PUA, shortcode ou fonte que só funciona quando o destinatário instala o renderizador.
+- PNG/WebP enviado como anexo ou figurinha.
+- `commitContent` anunciado como emoji universal.
+- APK que apenas compila, sem teste de renderização no aplicativo receptor.
 
-- Integrar o SDK no app CLUBMOJI e criar uma tela de conversa de demonstração que renderize tokens como escudos inline.
-- Ajustar o teclado para oferecer inserção de tokens legíveis apenas em contextos que suportem CLUBMOJI; em apps sem suporte, informar a limitação em vez de inserir caracteres PUA invisíveis.
-- Preparar documentação e amostra para parceiros Android.
-- Validar renderização, escala, acessibilidade e cópia/compartilhamento.
-- Obter licenças e autorizações antes de distribuir ativos oficiais comercialmente.
+## Critério de liberação
 
-## Critério de comunicação
+Nenhuma versão será chamada de versão final ou anunciada como cumprindo o requisito principal sem teste real de ponta a ponta: enviar uma mensagem contendo o escudo oficial no app de origem e confirmar que outro aparelho, sem CLUBMOJI instalado, recebe e exibe o escudo inline no corpo da mensagem. O teste deve registrar app, versão, sistema operacional e resultado.
 
-Só chamar de compatível com um aplicativo depois de testar nele a renderização inline real. Não usar “emoji universal”, “funciona em qualquer conversa” ou “compatível com WhatsApp/Instagram” sem integração e teste documentados.
+## Fontes técnicas e normativas
+
+- Android Developers — Image keyboard support: https://developer.android.com/develop/ui/views/touch-and-input/image-keyboard
+- Android Developers — InputConnection.commitContent: https://developer.android.com/reference/android/view/inputmethod/InputConnection
+- Unicode Consortium — Emoji proposal guidelines: https://www.unicode.org/emoji/proposals.html
+
+## Próximas etapas
+
+1. Manter o mecanismo atual apenas como protótipo e não apresentar o APK 0.8.3 como solução final.
+2. Preparar um pacote de integração para parceiros Android com SDK, app de demonstração e protocolo de tokens.
+3. Mapear aplicativos de mensagens e fabricantes que poderiam adotar uma integração oficial; obter confirmação técnica e comercial antes de prometer compatibilidade.
+4. Obter licenças para os escudos antes de distribuição ou monetização.
+5. Só então construir e testar uma versão de produção compatível com os parceiros confirmados.
