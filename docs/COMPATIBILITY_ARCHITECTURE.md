@@ -4,6 +4,10 @@
 
 O objetivo do produto é que um escudo oficial de clube apareça como parte da linha de texto de uma mensagem, com aparência de emoji, e que o destinatário o veja mesmo sem instalar CLUBMOJI. Uma imagem anexada, figurinha, caractere PUA ou código textual não satisfaz esse requisito.
 
+## Estado da versão Android 0.8.4
+
+A versão 0.8.4 apresenta quatro ativos demonstrativos no painel do teclado (São Paulo FC, Flamengo, Palmeiras e Seleção Brasileira). Antes de tentar enviar, o teclado verifica se o campo receptor declarou suporte a `image/png`; se não declarou, informa que não inseriu anexo nem código. Quando há suporte declarado, prepara o PNG em uma thread de fundo e tenta `commitContent`. Isso reduz o risco de travar a digitação durante o primeiro carregamento, mas não garante renderização inline: o receptor ainda decide como tratar o conteúdo. A compilação, o lint e os testes automatizados da versão 0.8.4 passaram no GitHub Actions. Ainda falta validar em aparelhos físicos e em cada aplicativo receptor; a aprovação da compilação não comprova compatibilidade de ponta a ponta.
+
 ## Resultado do teste PUA
 
 O caractere privado U+E000 foi inserido como texto, mas o aplicativo receptor não possui o glifo CLUBMOJI. Por isso aparece como caractere ausente. Não é um erro que possa ser corrigido apenas pelo teclado: fontes privadas não têm desenho universal e cada aplicativo escolhe as fontes que usa.
@@ -40,7 +44,7 @@ Nenhuma versão será chamada de versão final ou anunciada como cumprindo o req
 
 ## Próximas etapas
 
-1. Manter o mecanismo atual apenas como protótipo e não apresentar o APK 0.8.3 como solução final.
+1. Manter o mecanismo atual apenas como protótipo; o APK 0.8.4 é uma build de teste, não a solução final.
 2. Preparar um pacote de integração para parceiros Android com SDK, app de demonstração e protocolo de tokens.
 3. Mapear aplicativos de mensagens e fabricantes que poderiam adotar uma integração oficial; obter confirmação técnica e comercial antes de prometer compatibilidade.
 4. Obter licenças para os escudos antes de distribuição ou monetização.
