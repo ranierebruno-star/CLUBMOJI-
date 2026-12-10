@@ -74,10 +74,11 @@ public class ClubCrestProvider extends ContentProvider {
         }
     }
 
-    private File getClubImage(String id) throws FileNotFoundException {
+    private synchronized File getClubImage(String id) throws FileNotFoundException {
         if (getContext() == null) throw new FileNotFoundException("Provedor indisponível");
         File file = new File(getContext().getCacheDir(), "clubmoji-" + id + ".png");
-        if (file.exists() && file.length() > 0) return file;
+        File temporary = new File(getContext().getCacheDir(), "clubmoji-" + id + ".png.tmp");
+        if (file.isFile() && file.length() > 8) return file;
         Bitmap bitmap = null;
         try {
             byte[] svgBytes = downloadSvg(id);
@@ -87,18 +88,27 @@ public class ClubCrestProvider extends ContentProvider {
             bitmap = Bitmap.createBitmap(IMAGE_SIZE, IMAGE_SIZE, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(bitmap);
             svg.renderToCanvas(canvas);
-            try (FileOutputStream out = new FileOutputStream(file)) {
+            // Write to a temporary file and publish it atomically. A receiving
+            // app must never observe a half-written PNG if two requests overlap.
+            try (FileOutputStream out = new FileOutputStream(temporary)) {
                 if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
                     throw new IOException("Não foi possível gerar o PNG do escudo");
                 }
                 out.flush();
+                out.getFD().sync();
+            }
+            if (file.exists() && !file.delete()) {
+                throw new IOException("Não foi possível substituir o cache do escudo");
+            }
+            if (!temporary.renameTo(file)) {
+                throw new IOException("Não foi possível publicar o cache do escudo");
             }
             return file;
         } catch (Exception e) {
             // Never silently replace an official crest with invented artwork.
             // The keyboard will show an unavailable state and keep the user informed.
             //noinspection ResultOfMethodCallIgnored
-            file.delete();
+            temporary.delete();
             throw new FileNotFoundException("Não foi possível carregar o escudo oficial: " + e.getMessage());
         } finally {
             if (bitmap != null) bitmap.recycle();
