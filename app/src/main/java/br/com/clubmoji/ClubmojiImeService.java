@@ -1236,15 +1236,32 @@ public class ClubmojiImeService extends InputMethodService {
         }
 
         try {
-            Uri uri = Uri.parse("content://br.com.clubmoji.crestprovider/" + safeId + ".png");
             EditorInfo editor = getCurrentInputEditorInfo();
-            if (editor != null && editor.packageName != null) {
+            boolean acceptsPng = false;
+            if (android.os.Build.VERSION.SDK_INT >= 25 && editor != null
+                    && editor.contentMimeTypes != null) {
+                for (String mimeType : editor.contentMimeTypes) {
+                    if (ClipDescription.compareMimeTypes(mimeType, "image/png")) {
+                        acceptsPng = true;
+                        break;
+                    }
+                }
+            }
+            if (!acceptsPng) {
+                android.widget.Toast.makeText(this,
+                        "Este aplicativo não declarou suporte a escudos inline. Nenhum anexo ou código foi inserido.",
+                        android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            Uri uri = Uri.parse("content://br.com.clubmoji.crestprovider/" + safeId + ".png");
+            if (editor.packageName != null) {
                 grantUriPermission(editor.packageName, uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
             }
             ClipDescription description = new ClipDescription(name, new String[]{"image/png"});
             InputContentInfo content = new InputContentInfo(uri, description, null);
-            boolean accepted = android.os.Build.VERSION.SDK_INT >= 25
-                    && ic.commitContent(content, InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
+            boolean accepted = ic.commitContent(content,
+                    InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
 
             if (accepted) {
                 android.widget.Toast.makeText(this, name + " inserido na conversa.", android.widget.Toast.LENGTH_SHORT).show();
