@@ -1108,7 +1108,7 @@ public class ClubmojiImeService extends InputMethodService {
         root.addView(tabs, new LinearLayout.LayoutParams(-1, heightPx(42)));
         TextView sub = new TextView(this);
         sub.setText(category.equals("Brasil") ? "SÍMBOLOS CLUBMOJI • SOMENTE APPS COMPATÍVEIS NO TEXTO"
-            : category.equals("Seleções") ? "SÍMBOLOS DE SELEÇÕES • TOQUE PARA INSERIR NO TEXTO" : "MASCOTES CLUBMOJI");
+            : category.equals("Seleções") ? "ESCUDO DA SELEÇÃO • TENTAR INSERÇÃO INLINE" : "MASCOTES CLUBMOJI");
         sub.setTextColor(accent);
         sub.setTextSize(10);
         sub.setTypeface(null, Typeface.BOLD);
@@ -1123,7 +1123,7 @@ public class ClubmojiImeService extends InputMethodService {
             addClubCard(clubs, "palmeiras", "PALMEIRAS", "SEP");
             root.addView(clubs, new LinearLayout.LayoutParams(-1, heightPx(104)));
             TextView hint = new TextView(this);
-            hint.setText("ESCUDOS EM PRÉVIA • toque para inserir o caractere CLUBMOJI");
+            hint.setText("ESCUDOS EM PRÉVIA • toque para tentar inserir no texto");
             hint.setTextColor(Color.LTGRAY);
             hint.setTextSize(10);
             hint.setGravity(Gravity.CENTER);
@@ -1135,7 +1135,7 @@ public class ClubmojiImeService extends InputMethodService {
             addClubCard(teams, "brasil", "SELEÇÃO BRASILEIRA", "BRASIL");
             root.addView(teams, new LinearLayout.LayoutParams(-1, heightPx(112)));
             TextView hint = new TextView(this);
-            hint.setText("ESCUDO EM PRÉVIA • toque para inserir o caractere CLUBMOJI");
+            hint.setText("ESCUDO EM PRÉVIA • toque para tentar inserir no texto");
             hint.setTextColor(Color.LTGRAY);
             hint.setTextSize(10);
             hint.setGravity(Gravity.CENTER);
@@ -1150,7 +1150,7 @@ public class ClubmojiImeService extends InputMethodService {
             root.addView(info, new LinearLayout.LayoutParams(-1, heightPx(100)));
         }
         TextView status = new TextView(this);
-        status.setText("CARACTERE PUA • o app de destino precisa da fonte CLUBMOJI para mostrar o escudo");
+        status.setText("CONTEÚDO INLINE • o app de destino precisa aceitar imagens pelo teclado; não é emoji universal");
         status.setTextColor(accentSecondary);
         status.setTextSize(8);
         status.setGravity(Gravity.CENTER);
