@@ -253,7 +253,9 @@ public class MainActivity extends Activity {
                     loadedCrests.put(club,new android.graphics.drawable.BitmapDrawable(getResources(),loaded));
                     br.com.clubmoji.sdk.ClubmojiRenderer.renderEditable(field,loadedCrests);
                 }else{
-                    Toast.makeText(MainActivity.this,"Não foi possível carregar o escudo "+club+" agora. Verifique a conexão.",Toast.LENGTH_SHORT).show();
+                    // Allow a later edit to retry a crest after a temporary download/provider failure.
+                    attemptedCrestLoads.remove(club);
+                    Toast.makeText(MainActivity.this,"Não foi possível carregar o escudo "+club+" agora. Tente novamente.",Toast.LENGTH_SHORT).show();
                 }
             });
         }).start();
