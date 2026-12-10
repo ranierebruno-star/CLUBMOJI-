@@ -1,23 +1,54 @@
 # CLUBMOJI Renderer SDK
 
-This Android library renders CLUBMOJI symbols inline inside a host app's own TextView/EditText. The host app deliberately integrates the SDK and supplies the crest Drawables it is licensed to display.
+Biblioteca Android para exibir escudos como símbolos gráficos **inline** dentro de um `TextView` ou `EditText` de um aplicativo que integre explicitamente o SDK. O app anfitrião fornece os arquivos gráficos e precisa ter os direitos de uso correspondentes.
 
-## Stable symbol codes
+## Estado e compatibilidade
 
-CLUBMOJI reserves these Unicode Private Use Area (PUA) code points as transport identifiers:
+- IDs cadastrados nesta versão: `spfc`, `flamengo`, `palmeiras` e `brasil`.
+- O renderizador converte tokens CLUBMOJI em `ReplacementSpan`, mantendo o escudo na linha do texto.
+- Isso funciona somente na interface do aplicativo que chama o SDK.
+- Não altera WhatsApp, Instagram, ChatGPT, SMS ou outros apps que não integrem o renderizador.
+- Os caracteres PUA abaixo **não são emojis Unicode** e podem aparecer como quadrados em apps sem suporte.
 
-| Club ID | Code point |
+## Identificadores estáveis
+
+| ID | Código PUA |
 | --- | --- |
-| spfc | U+E000 |
-| flamengo | U+E001 |
-| palmeiras | U+E002 |
-| brasil | U+E003 |
+| `spfc` | `U+E000` |
+| `flamengo` | `U+E001` |
+| `palmeiras` | `U+E002` |
+| `brasil` | `U+E003` |
 
-Use `ClubmojiEmojiCode.symbolFor("spfc")` to obtain the one-character transport string, or `codePointFor("spfc")` to obtain its integer code point. The keyboard inserts these one-character codes. The renderer also continues to understand the readable fallback shortcodes such as `:clubmoji:spfc:`.
+O teclado pode inserir os códigos de um caractere. Para mensagens copiáveis ou armazenamento independente de fonte, prefira os tokens textuais ` :clubmoji:spfc: ` (sem os espaços internos).
 
-## Render inline
+## Integrar o módulo ao projeto Android
 
-The host app supplies its own licensed crest Drawables keyed by stable IDs:
+Inclua o módulo SDK no projeto anfitrião e adicione ao `settings.gradle`:
+
+```gradle
+include ':clubmoji-sdk'
+```
+
+Se o módulo estiver dentro do repositório CLUBMOJI, configure o caminho correspondente:
+
+```gradle
+include ':clubmoji-sdk'
+project(':clubmoji-sdk').projectDir = file('../CLUBMOJI-/sdk')
+```
+
+Na dependência do app:
+
+```gradle
+dependencies {
+    implementation project(':clubmoji-sdk')
+}
+```
+
+O módulo requer Android `minSdk 25`. Não há download automático de logotipos, catálogo remoto ou concessão de licenças.
+
+## Renderizar em uma mensagem
+
+Coloque os Drawables licenciados em `res/drawable` do app anfitrião e monte o mapa:
 
 ```java
 Map<String, Drawable> crests = new HashMap<>();
@@ -30,10 +61,28 @@ String message = "Vamos! " + ClubmojiEmojiCode.symbolFor("spfc")
 ClubmojiRenderer.renderInto(messageTextView, message, crests);
 ```
 
-For an editable field, use `ClubmojiRenderer.renderEditable(editText, crests)` after text changes. Unknown codes remain untouched.
+Para um campo editável, chame após alterações do texto:
 
-## Important compatibility boundary
+```java
+editText.addTextChangedListener(new TextWatcher() {
+    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+    @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+    @Override public void afterTextChanged(Editable editable) {
+        ClubmojiRenderer.renderEditable(editText, crests);
+    }
+});
+```
 
-These assignments use Unicode's Private Use Area. They are not official Unicode emoji, have no universal artwork, and do not make an unmodified app recognize CLUBMOJI. A receiving app must integrate this renderer (or an equivalent CLUBMOJI-aware renderer) and provide the corresponding crest assets. Without that support, a device/app may show an empty box or missing-glyph symbol. The keyboard cannot install code-point artwork into WhatsApp, Instagram, ChatGPT, SMS, or other apps remotely.
+O renderizador remove e reaplica apenas os spans CLUBMOJI anteriores, preservando o conteúdo textual e spans de outros tipos. IDs desconhecidos ou sem Drawable correspondente permanecem como texto.
 
-The PUA codes are a practical CLUBMOJI protocol for our app and partner integrations; they are not a claim of universal emoji compatibility. The SDK does not download logos or grant rights to use club trademarks.
+## Protocolo e limitações
+
+Use `ClubmojiEmojiCode.symbolFor("spfc")` para obter o caractere PUA ou `ClubmojiEmojiCode.codePointFor("spfc")` para o inteiro. O SDK também reconhece tokens textuais `:clubmoji:spfc:`.
+
+PUA é uma área privada do Unicode: não tem desenho universal nem associação oficial a clubes. Um app receptor precisa integrar este SDK (ou renderizador equivalente), receber o token e fornecer os ativos correspondentes. O teclado não consegue instalar fontes ou código dentro de apps de terceiros.
+
+O envio Android `commitContent` é outro mecanismo: depende de o app receptor declarar suporte ao MIME e pode ser tratado como conteúdo/anexo, não como emoji inline. Não confunda os dois caminhos.
+
+## Direitos de uso
+
+Escudos, nomes, mascotes e marcas podem estar protegidos por direitos autorais e marcas registradas. O integrador é responsável por obter as autorizações necessárias antes de distribuir ou monetizar os ativos. O SDK não concede qualquer licença.
