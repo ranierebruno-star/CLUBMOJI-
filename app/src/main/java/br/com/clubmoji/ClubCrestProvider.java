@@ -16,6 +16,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -74,11 +75,26 @@ public class ClubCrestProvider extends ContentProvider {
         }
     }
 
+    private boolean isValidPng(File file) {
+        if (file == null || !file.isFile() || file.length() < 8) return false;
+        byte[] signature = new byte[8];
+        try (FileInputStream in = new FileInputStream(file)) {
+            if (in.read(signature) != 8) return false;
+            return signature[0] == (byte) 0x89 && signature[1] == 0x50
+                    && signature[2] == 0x4E && signature[3] == 0x47
+                    && signature[4] == 0x0D && signature[5] == 0x0A
+                    && signature[6] == 0x1A && signature[7] == 0x0A;
+        } catch (IOException ignored) { return false; }
+    }
+
     private synchronized File getClubImage(String id) throws FileNotFoundException {
         if (getContext() == null) throw new FileNotFoundException("Provedor indisponível");
         File file = new File(getContext().getCacheDir(), "clubmoji-" + id + ".png");
         File temporary = new File(getContext().getCacheDir(), "clubmoji-" + id + ".png.tmp");
-        if (file.isFile() && file.length() > 8) return file;
+        if (isValidPng(file)) return file;
+        // Discard an incomplete/corrupt cache entry before rebuilding it.
+        //noinspection ResultOfMethodCallIgnored
+        file.delete();
         Bitmap bitmap = null;
         try {
             byte[] svgBytes = downloadSvg(id);
@@ -97,9 +113,9 @@ public class ClubCrestProvider extends ContentProvider {
                 out.flush();
                 out.getFD().sync();
             }
-            if (file.exists() && !file.delete()) {
-                throw new IOException("Não foi possível substituir o cache do escudo");
-            }
+            // renameTo maps to a same-filesystem rename here; do not delete the
+            // previous cache first, so readers keep seeing the old complete PNG
+            // until the replacement is ready.
             if (!temporary.renameTo(file)) {
                 throw new IOException("Não foi possível publicar o cache do escudo");
             }
