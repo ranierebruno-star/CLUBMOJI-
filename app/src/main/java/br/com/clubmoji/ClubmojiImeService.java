@@ -547,7 +547,7 @@ public class ClubmojiImeService extends InputMethodService {
         pane.removeAllViews();
 
         TextView heading = new TextView(this);
-        heading.setText("ESCUDO DO SÃO PAULO FC");
+        heading.setText("ESCUDOS DE CLUBES • CATÁLOGO DEMONSTRATIVO");
         heading.setTextColor(accentSecondary);
         heading.setTextSize(12);
         heading.setTypeface(null, Typeface.BOLD);
@@ -555,7 +555,7 @@ public class ClubmojiImeService extends InputMethodService {
         pane.addView(heading, new LinearLayout.LayoutParams(-1, heightPx(34)));
 
         TextView instruction = new TextView(this);
-        instruction.setText("Toque no escudo para inserir na conversa");
+        instruction.setText("Toque em um escudo para tentar inserir na conversa");
         instruction.setTextColor(Color.LTGRAY);
         instruction.setTextSize(10);
         instruction.setGravity(Gravity.CENTER);
@@ -564,21 +564,31 @@ public class ClubmojiImeService extends InputMethodService {
         ScrollView scroll = new ScrollView(this);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER);
-        row.setPadding(dp(28), dp(5), dp(28), dp(5));
-        addClubCard(row, "spfc", "SÃO PAULO FC", "SPFC");
-        content.addView(row, new LinearLayout.LayoutParams(-1, heightPx(112)));
+
+        LinearLayout firstRow = new LinearLayout(this);
+        firstRow.setGravity(Gravity.CENTER);
+        firstRow.setPadding(dp(8), dp(5), dp(8), dp(5));
+        addClubEmoji(firstRow, "spfc", "SÃO PAULO FC");
+        addClubEmoji(firstRow, "flamengo", "FLAMENGO");
+        content.addView(firstRow, new LinearLayout.LayoutParams(-1, heightPx(112)));
+
+        LinearLayout secondRow = new LinearLayout(this);
+        secondRow.setGravity(Gravity.CENTER);
+        secondRow.setPadding(dp(8), dp(5), dp(8), dp(5));
+        addClubEmoji(secondRow, "palmeiras", "PALMEIRAS");
+        addClubEmoji(secondRow, "brasil", "SELEÇÃO BRASILEIRA");
+        content.addView(secondRow, new LinearLayout.LayoutParams(-1, heightPx(112)));
+
         scroll.addView(content);
         pane.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         TextView compatibility = new TextView(this);
-        compatibility.setText("A inserção como imagem inline depende do suporte do aplicativo de conversa.");
+        compatibility.setText("A imagem inline depende do aplicativo de conversa aceitar conteúdo enviado pelo teclado; nem todos exibem o escudo dentro da mensagem.");
         compatibility.setTextColor(Color.LTGRAY);
         compatibility.setTextSize(9);
         compatibility.setGravity(Gravity.CENTER);
         compatibility.setPadding(dp(8), dp(2), dp(8), dp(2));
-        pane.addView(compatibility, new LinearLayout.LayoutParams(-1, heightPx(36)));
+        pane.addView(compatibility, new LinearLayout.LayoutParams(-1, heightPx(42)));
     }
 
     private void addClubEmoji(LinearLayout parent, String id, String name) {
