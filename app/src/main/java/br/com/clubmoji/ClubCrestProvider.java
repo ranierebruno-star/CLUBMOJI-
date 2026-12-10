@@ -54,7 +54,7 @@ public class ClubCrestProvider extends ContentProvider {
         connection.setConnectTimeout(9000);
         connection.setReadTimeout(12000);
         connection.setInstanceFollowRedirects(true);
-        connection.setRequestProperty("User-Agent", "CLUBMOJI/0.6.0 (Android keyboard; Wikimedia Commons asset)");
+        connection.setRequestProperty("User-Agent", "CLUBMOJI/0.8.4 (Android keyboard; Wikimedia Commons asset)");
         connection.setRequestProperty("Accept", "image/svg+xml");
         try {
             int status = connection.getResponseCode();
