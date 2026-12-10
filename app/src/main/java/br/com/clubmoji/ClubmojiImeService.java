@@ -1220,14 +1220,13 @@ public class ClubmojiImeService extends InputMethodService {
     }
 
     private void insertClubCrest(String id, String name) {
-        InputConnection ic = getCurrentInputConnection();
+        final InputConnection ic = getCurrentInputConnection();
         if (ic == null) {
             android.widget.Toast.makeText(this, "Abra uma conversa para inserir o escudo.", android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
 
-        // Envia o escudo como conteúdo visual inline pelo protocolo oficial de IME do Android.
-        // O aplicativo de destino precisa aceitar image/png via commitContent.
+        // O app de destino precisa declarar suporte a image/png no protocolo oficial de conteúdo inline.
         final String safeId = id == null ? "" : id.toLowerCase(java.util.Locale.ROOT);
         if (!("spfc".equals(safeId) || "flamengo".equals(safeId)
                 || "palmeiras".equals(safeId) || "brasil".equals(safeId))) {
@@ -1235,44 +1234,67 @@ public class ClubmojiImeService extends InputMethodService {
             return;
         }
 
-        try {
-            EditorInfo editor = getCurrentInputEditorInfo();
-            boolean acceptsPng = false;
-            if (android.os.Build.VERSION.SDK_INT >= 25 && editor != null
-                    && editor.contentMimeTypes != null) {
-                for (String mimeType : editor.contentMimeTypes) {
-                    if (ClipDescription.compareMimeTypes(mimeType, "image/png")) {
-                        acceptsPng = true;
-                        break;
-                    }
+        final EditorInfo editor = getCurrentInputEditorInfo();
+        boolean acceptsPng = false;
+        if (android.os.Build.VERSION.SDK_INT >= 25 && editor != null
+                && editor.contentMimeTypes != null) {
+            for (String mimeType : editor.contentMimeTypes) {
+                if (ClipDescription.compareMimeTypes(mimeType, "image/png")) {
+                    acceptsPng = true;
+                    break;
                 }
             }
-            if (!acceptsPng) {
-                android.widget.Toast.makeText(this,
-                        "Este aplicativo não declarou suporte a escudos inline. Nenhum anexo ou código foi inserido.",
-                        android.widget.Toast.LENGTH_LONG).show();
-                return;
-            }
-
-            Uri uri = Uri.parse("content://br.com.clubmoji.crestprovider/" + safeId + ".png");
-            if (editor.packageName != null) {
-                grantUriPermission(editor.packageName, uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            }
-            ClipDescription description = new ClipDescription(name, new String[]{"image/png"});
-            InputContentInfo content = new InputContentInfo(uri, description, null);
-            boolean accepted = ic.commitContent(content,
-                    InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
-
-            if (accepted) {
-                android.widget.Toast.makeText(this, name + " inserido na conversa.", android.widget.Toast.LENGTH_SHORT).show();
-            } else {
-                android.widget.Toast.makeText(this,
-                        "Este aplicativo não aceita escudos inline pelo teclado. Nenhum código quebrado foi inserido.",
-                        android.widget.Toast.LENGTH_LONG).show();
-            }
-        } catch (Exception e) {
-            android.widget.Toast.makeText(this, "Não foi possível inserir o escudo nesta conversa.", android.widget.Toast.LENGTH_LONG).show();
         }
+        if (!acceptsPng) {
+            android.widget.Toast.makeText(this,
+                    "Este aplicativo não declarou suporte a escudos inline. Nenhum anexo ou código foi inserido.",
+                    android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        final Uri uri = Uri.parse("content://br.com.clubmoji.crestprovider/" + safeId + ".png");
+        // A primeira conversão SVG->PNG pode exigir rede. Faça o aquecimento fora da
+        // thread do teclado para não congelar a digitação; só envie após o cache estar pronto.
+        android.widget.Toast.makeText(this, "Preparando escudo…", android.widget.Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            try (android.os.ParcelFileDescriptor ignored =
+                         getContentResolver().openFileDescriptor(uri, "r")) {
+                if (ignored == null) throw new java.io.IOException("Escudo indisponível");
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    if (getCurrentInputConnection() != ic) {
+                        android.widget.Toast.makeText(this, "Inserção cancelada porque o campo de texto mudou.", android.widget.Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    try {
+                        EditorInfo currentEditor = getCurrentInputEditorInfo();
+                        if (currentEditor == null || currentEditor.packageName == null) {
+                            android.widget.Toast.makeText(this, "Campo de texto indisponível.", android.widget.Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        grantUriPermission(currentEditor.packageName, uri,
+                                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        ClipDescription description = new ClipDescription(name, new String[]{"image/png"});
+                        InputContentInfo content = new InputContentInfo(uri, description, null);
+                        boolean accepted = ic.commitContent(content,
+                                InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
+                        if (accepted) {
+                            android.widget.Toast.makeText(this, name + " enviado ao aplicativo.", android.widget.Toast.LENGTH_SHORT).show();
+                        } else {
+                            android.widget.Toast.makeText(this,
+                                    "Este aplicativo não aceitou o conteúdo inline. Nenhum código foi inserido.",
+                                    android.widget.Toast.LENGTH_LONG).show();
+                        }
+                    } catch (Exception e) {
+                        android.widget.Toast.makeText(this, "Não foi possível inserir o escudo nesta conversa.", android.widget.Toast.LENGTH_LONG).show();
+                    }
+                });
+            } catch (Exception e) {
+                new Handler(Looper.getMainLooper()).post(() ->
+                        android.widget.Toast.makeText(this,
+                                "Não foi possível preparar o escudo. Verifique a conexão e tente novamente.",
+                                android.widget.Toast.LENGTH_LONG).show());
+            }
+        }, "clubmoji-crest-loader").start();
         render();
     }
 
