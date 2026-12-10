@@ -112,8 +112,11 @@ public class ClubCrestProvider extends ContentProvider {
         MatrixCursor cursor = new MatrixCursor(new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE});
         String id;
         try { id = clubId(uri); } catch (FileNotFoundException e) { return cursor; }
-        long size = 0;
-        try { size = getClubImage(id).length(); } catch (FileNotFoundException ignored) { }
+        // Metadata lookup must never trigger a network download. Some receiving
+        // apps call query() on their UI thread before opening the content URI.
+        File cached = getContext() == null ? null
+                : new File(getContext().getCacheDir(), "clubmoji-" + id + ".png");
+        long size = cached != null && cached.isFile() ? cached.length() : 0L;
         String displayName;
         switch (id) {
             case "spfc": displayName = "Sao-Paulo-FC.png"; break;
