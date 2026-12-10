@@ -1107,7 +1107,7 @@ public class ClubmojiImeService extends InputMethodService {
         addButton(tabs, "MASCOTES", 1, heightPx(38), () -> { category = "Mascotes"; render(); });
         root.addView(tabs, new LinearLayout.LayoutParams(-1, heightPx(42)));
         TextView sub = new TextView(this);
-        sub.setText(category.equals("Brasil") ? "SÍMBOLOS CLUBMOJI • TOQUE PARA INSERIR NO TEXTO"
+        sub.setText(category.equals("Brasil") ? "SÍMBOLOS CLUBMOJI • SOMENTE APPS COMPATÍVEIS NO TEXTO"
             : category.equals("Seleções") ? "SÍMBOLOS DE SELEÇÕES • TOQUE PARA INSERIR NO TEXTO" : "MASCOTES CLUBMOJI");
         sub.setTextColor(accent);
         sub.setTextSize(10);
@@ -1216,7 +1216,7 @@ public class ClubmojiImeService extends InputMethodService {
         state.setGravity(Gravity.CENTER);
         item.addView(state, new LinearLayout.LayoutParams(-1, heightPx(14)));
         item.setOnClickListener(v -> insertClubCrest(id, name));
-        item.setContentDescription("Inserir caractere CLUBMOJI de " + name);
+        item.setContentDescription("Tentar inserir escudo inline em app compatível: " + name);
     }
 
     private void insertClubCrest(String id, String name) {
